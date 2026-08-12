@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+    <div class="card-title">
+        🗑️ <span data-i18n="files.recycle">回收站</span>
+        <span style="font-size:13px; color:var(--text-secondary); font-weight:normal;" data-i18n="files.recycle_tip">删除的文件/文件夹可在此恢复</span>
+    </div>
+    {% if items %}
+    <table style="width:100%; border-collapse:collapse;">
+        <thead>
+            <tr style="border-bottom:2px solid var(--border);">
+                <th style="text-align:left; padding:12px; font-size:13px; color:var(--text-secondary);" data-i18n="files.file_name">名称</th>
+                <th style="text-align:left; padding:12px; font-size:13px; color:var(--text-secondary);" data-i18n="files.type">类型</th>
+                <th style="text-align:left; padding:12px; font-size:13px; color:var(--text-secondary);" data-i18n="files.deleter">删除人</th>
+                <th style="text-align:left; padding:12px; font-size:13px; color:var(--text-secondary);" data-i18n="files.delete_time">删除时间</th>
+                <th style="text-align:left; padding:12px; font-size:13px; color:var(--text-secondary);" data-i18n="files.actions">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr style="border-bottom:1px solid var(--border); transition:var(--transition);">
+                <td style="padding:14px 12px;">
+                    <span style="font-size:20px; margin-right:8px;">
+                        {% if item.item_type == 'file' %}📄{% else %}📁{% endif %}
+                    </span>
+                    {{ item.item_name }}
+                </td>
+                <td style="padding:14px 12px;">
+                    <span class="badge badge-info">{{ '文件' if item.item_type == 'file' else '文件夹' }}</span>
+                </td>
+                <td style="padding:14px 12px;">{{ item.deleter_name or '-' }}</td>
+                <td style="padding:14px 12px; color:var(--text-secondary); font-size:13px;">{{ item.delete_time }}</td>
+                <td style="padding:14px 12px;">
+                    <button class="btn btn-sm btn-success" onclick="restore({{ item.id }})" style="margin-right:6px;">♻️ <span data-i18n="files.restore">恢复</span></button>
+                    {% if user.is_admin or user.role == '超级管理员' %}
+                    <button class="btn btn-sm btn-danger" onclick="permanentDelete({{ item.id }})">🗑️ <span data-i18n="files.permanent_delete">彻底删除</span></button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="icon">🗑️</div>
+        <p data-i18n="files.no_recycle">回收站是空的</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function restore(id) {
+    if (!confirm(t('files.restore_confirm'))) return;
+    fetch('/recycle_bin/restore/' + id, {method:'POST'}).then(r=>r.json()).then(d=>{
+        if (d.code === 0) { location.reload(); }
+        else alert(d.msg);
+    });
+}
+function permanentDelete(id) {
+    if (!confirm(t('files.permanent_delete_confirm'))) return;
+    fetch('/recycle/permanent_delete/' + id, {method:'POST'})
+        .then(r => {
+            if (r.redirected || r.url.includes('recycle')) { location.reload(); }
+            else return r.json();
+        })
+        .then(d => { if(d && d.code !== 0) alert(d.msg || t('common.delete_failed')); else location.reload(); })
+        .catch(() => location.reload());
+}
+</script>
+{% endblock %}

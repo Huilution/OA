@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GRC-OA 智能办公平台</title>
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0071e3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="GRC-OA">
+    <link rel="apple-touch-icon" href="/static/icons/icon-152x152.png?v=20260811">
+    <link rel="icon" type="image/png" href="/static/icons/favicon.png?v=20260811">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #0071e3;
+            --primary-gradient: linear-gradient(135deg, #0071e3, #5ac8fa);
+            --success: #34c759;
+            --warning: #ff9500;
+            --danger: #ff3b30;
+            --purple: #bf5af2;
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #1d1d1f;
+            --text-secondary: #86868b;
+            --border: #e8e8ed;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 20px rgba(0,0,0,0.08);
+            --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* 导航栏 */
+        .navbar {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 4px;
+        }
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+            position: relative;
+        }
+        .nav-link:hover {
+            background: #f0f7ff;
+            color: var(--primary);
+            transform: translateY(-1px);
+        }
+        .nav-link.active {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,113,227,0.3);
+        }
+        .nav-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            object-fit: cover;
+        }
+        .nav-avatar:hover {
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(0,113,227,0.3);
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 480px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .nav-badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: var(--danger);
+            color: white;
+            font-size: 10px;
+            min-width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            padding: 0 4px;
+        }
+        .nav-unread {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: var(--danger);
+            color: white;
+            font-size: 10px;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+            font-weight: 600;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .user-dropdown {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 8px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: var(--shadow-lg);
+            min-width: 180px;
+            padding: 8px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px) scale(0.96);
+            transition: var(--transition);
+        }
+        .user-dropdown:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+        .dropdown-item {
+            display: block;
+            padding: 10px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+        .dropdown-item:hover {
+            background: #f5f7fa;
+            color: var(--primary);
+        }
+        .dropdown-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 6px 0;
+        }
+        /* 主内容 */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid rgba(0,0,0,0.03);
+            transition: var(--transition);
+        }
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        /* 按钮 */
+        .btn {
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,113,227,0.25);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #34c759, #30d158);
+            color: white;
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #ff9500, #ff6b00);
+            color: white;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ff3b30, #ff6b6b);
+            color: white;
+        }
+        .btn-secondary {
+            background: #f5f7fa;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        /* 表单 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            outline: none;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0,113,227,0.1);
+        }
+        /* 标签 */
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-primary { background: #e8f0fe; color: var(--primary); }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        .badge-secret { background: linear-gradient(135deg, #ff3b30, #ff6b6b); color: white; }
+        /* 锁图标 */
+        .locked-item {
+            opacity: 0.6;
+            position: relative;
+        }
+        .lock-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px;
+            opacity: 0.5;
+        }
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+        /* 页面转场动画 */
+        .page-enter {
+            animation: pageEnter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes pageEnter {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 悬浮AI按钮 */
+        .ai-float-btn {
+            position: fixed;
+            right: 24px;
+            bottom: 100px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #bf5af2, #0071e3);
+            color: white;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 24px rgba(191,90,242,0.5), 0 0 0 2px rgba(255,255,255,0.3);
+            cursor: pointer;
+            z-index: 9999;
+            transition: var(--transition);
+            text-decoration: none;
+            animation: floatPulse 2s ease-in-out infinite;
+        }
+        @keyframes floatPulse {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        .ai-float-btn:hover {
+            transform: scale(1.1) rotate(10deg);
+            box-shadow: 0 12px 32px rgba(191,90,242,0.5);
+        }
+        /* 汉堡菜单 */
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            padding: 8px;
+        }
+        .hamburger span {
+            width: 22px;
+            height: 2px;
+            background: var(--text);
+            border-radius: 1px;
+            transition: var(--transition);
+        }
+        /* 提示音 */
+        .notification-toast {
+            position: fixed;
+            top: 80px;
+            right: 24px;
+            background: white;
+            border-radius: 14px;
+            padding: 16px 20px;
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 280px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 4px solid var(--primary);
+        }
+        .notification-toast.show {
+            transform: translateX(0);
+        }
+        .toast-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--primary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        /* 移动端 */
+        @media (max-width: 768px) {
+            .navbar { padding: 0 16px; }
+            .nav-brand span { display: none; }
+            .nav-links {
+                position: fixed;
+                top: 60px;
+                left: 0;
+                right: 0;
+                background: white;
+                flex-direction: column;
+                padding: 16px;
+                gap: 4px;
+                box-shadow: var(--shadow-md);
+                transform: translateY(-100%);
+                opacity: 0;
+                visibility: hidden;
+                transition: var(--transition);
+                z-index: 999;
+                max-height: calc(100vh - 60px);
+                overflow-y: auto;
+            }
+            .nav-links.show {
+                transform: translateY(0);
+                opacity: 1;
+                visibility: visible;
+            }
+            .nav-link { padding: 12px 16px; border-radius: 10px; }
+            .hamburger { display: flex; }
+            .container { padding: 12px; padding-top: 72px; }
+            .card { padding: 16px; }
+            .card-title { font-size: 15px; }
+            .btn { padding: 8px 14px; font-size: 13px; }
+            .form-control { padding: 10px 12px; font-size: 14px; }
+            .ai-float-btn { right: 16px; bottom: 80px; width: 50px; height: 50px; font-size: 20px; }
+            table { display: block; overflow-x: auto; }
+            .modal-content { margin: 10px; max-width: calc(100vw - 20px); max-height: calc(100vh - 40px); overflow-y: auto; }
+            .dropdown-menu { right: 8px; left: auto; min-width: 180px; }
+        }
+        @media (max-width: 480px) {
+            .container { padding: 8px; padding-top: 68px; }
+            .card { padding: 12px; border-radius: 12px; }
+            .btn { padding: 10px 16px; font-size: 14px; }
+            .ai-float-btn { right: 12px; bottom: 70px; width: 48px; height: 48px; font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <img src="/static/icons/icon-48x48.png" onerror="this.src='/static/icons/icon-72x72.png'">
+            GRC-OA
+        </div>
+        <div class="hamburger" onclick="document.querySelector('.nav-links').classList.toggle('show')">
+            <span></span><span></span><span></span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}" data-i18n="nav.home">🏠 首页</a>
+            <a href="/staff" class="nav-link nav-link-badge {% if '/staff' in request.path or '/chat' in request.path or '/group' in request.path %}active{% endif %}" style="position:relative;">
+                <span data-i18n="nav.contacts">💬 通讯录</span>
+                <span id="badge-msg" class="nav-badge" style="display:none;"></span>
+            </a>
+            <a href="/files" class="nav-link nav-link-badge {% if '/files' in request.path or '/file' in request.path %}active{% endif %}" style="position:relative;">
+                <span data-i18n="nav.files">📁 文件</span>
+                <span id="badge-files" class="nav-badge" style="display:none;"></span>
+            </a>
+            <a href="/notifications" class="nav-link nav-link-badge {% if '/notification' in request.path %}active{% endif %}" style="position:relative;">
+                <span data-i18n="nav.notifications">🔔 通知</span>
+                <span id="badge-notif" class="nav-badge" style="display:none;"></span>
+            </a>
+            <a href="/applications" class="nav-link nav-link-badge {% if '/application' in request.path %}active{% endif %}" style="position:relative;">
+                <span data-i18n="nav.applications">📝 审批</span>
+                <span id="badge-appr" class="nav-badge" style="display:none;"></span>
+            </a>
+            <a href="/project" class="nav-link nav-link-badge {% if '/project' in request.path %}active{% endif %}" style="position:relative;">
+                <span data-i18n="nav.project">📊 项目</span>
+                <span id="badge-proj" class="nav-badge" style="display:none;"></span>
+            </a>
+            {% if user and (user.role == '高层领导' or user.is_admin == 1) %}
+            <a href="/attendance" class="nav-link {% if '/attendance' in request.path %}active{% endif %}" data-i18n="nav.attendance">
+                📋 考勤
+            </a>
+            {% endif %}
+            <a href="/schedule" class="nav-link {% if '/schedule' in request.path %}active{% endif %}" data-i18n="nav.schedule">
+                📅 日程
+            </a>
+            <a href="/feeds" class="nav-link nav-link-badge {% if '/feeds' in request.path %}active{% endif %}" style="position:relative;">
+                <span data-i18n="nav.feeds">🌟 动态</span>
+                <span id="badge-feeds" class="nav-badge" style="display:none;"></span>
+            </a>
+            {% if user and (user.role == '超级管理员' or user.is_admin) %}
+            <a href="/admin" class="nav-link {% if '/admin' in request.path %}active{% endif %}" data-i18n="nav.admin">⚙️ 管理</a>
+            {% endif %}
+        </div>
+        <div class="nav-user">
+            <div class="user-dropdown">
+                <div class="nav-user-info" style="display: flex; align-items: center; gap: 10px; margin-right: 4px;">
+                    <span style="font-size: 14px; font-weight: 600; color: var(--text);">{{ user.real_name or user.username }}</span>
+                    {% if user.is_admin %}
+                    <span style="background: rgba(0,113,227,0.1); color: #0071e3; padding: 3px 10px; border-radius: 12px; font-weight: 500; font-size: 12px;">管理员</span>
+                    {% elif user.role == '超级管理员' %}
+                    <span style="background: rgba(255,59,48,0.1); color: #ff3b30; padding: 3px 10px; border-radius: 12px; font-weight: 500; font-size: 12px;">超级管理员</span>
+                    {% elif user.role == '高层领导' %}
+                    <span style="background: rgba(175,82,222,0.1); color: #af52de; padding: 3px 10px; border-radius: 12px; font-weight: 500; font-size: 12px;">高层领导</span>
+                    {% elif user.role == '中层领导' %}
+                    <span style="background: rgba(255,149,0,0.1); color: #ff9500; padding: 3px 10px; border-radius: 12px; font-weight: 500; font-size: 12px;">中层领导</span>
+                    {% elif user.role == '部门主管' %}
+                    <span style="background: rgba(52,199,89,0.1); color: #34c759; padding: 3px 10px; border-radius: 12px; font-weight: 500; font-size: 12px;">部门主管</span>
+                    {% else %}
+                    <span style="background: rgba(142,142,147,0.1); color: #8e8e93; padding: 3px 10px; border-radius: 12px; font-size: 12px;">普通员工</span>
+                    {% endif %}
+                </div>
+                {% if user.avatar %}
+                <img src="/avatar/{{ user.avatar }}" class="nav-avatar">
+                {% else %}
+                <div class="nav-avatar">{{ user.username[0]|upper }}</div>
+                {% endif %}
+                <!-- 未读红点移到导航栏 -->
+                <div class="dropdown-menu">
+                    <a href="/profile" class="dropdown-item" data-i18n="dropdown.profile">👤 个人设置</a>
+                    <a href="/user/{{ user.id }}" class="dropdown-item" data-i18n="dropdown.card">🪪 我的名片</a>
+                    <a href="javascript:void(0)" class="dropdown-item" onclick="showLanguageModal()" data-i18n="dropdown.language">🌐 切换语言</a>
+                    {% if user.role in ['高层领导', '超级管理员'] %}
+                    <a href="/knowledge" class="dropdown-item" data-i18n="dropdown.knowledge">📚 知识库</a>
+                    {% endif %}
+                    <div class="dropdown-divider"></div>
+                    <a href="/logout" class="dropdown-item" style="color: var(--danger);" data-i18n="dropdown.logout">🚪 退出登录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container page-enter">
+        {% block content %}{% endblock %}
+    </div>
+
+    <a href="/ai_chat" class="ai-float-btn" id="aiFloatBtn" title="智慧管家">✨</a>
+
+    <!-- 通知提示 -->
+    <div class="notification-toast" id="toast">
+        <div class="toast-icon">🔔</div>
+        <div>
+            <div style="font-weight:600; font-size:14px;" id="toastTitle">新消息</div>
+            <div style="font-size:12px; color:var(--text-secondary);" id="toastBody"></div>
+        </div>
+    </div>
+
+    <audio id="notifySound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU" type="audio/wav">
+    </audio>
+
+    <script>
+        // 页面加载动画
+        document.addEventListener('DOMContentLoaded', function() {
+            // 悬浮球可拖动
+            const btn = document.getElementById('aiFloatBtn');
+            if (btn) {
+                let isDragging = false, startX, startY, startLeft, startTop, hasMoved = false;
+                const saved = localStorage.getItem('aiFloatPos');
+                if (saved) {
+                    try {
+                        const pos = JSON.parse(saved);
+                        btn.style.left = pos.left + 'px';
+                        btn.style.top = pos.top + 'px';
+                        btn.style.right = 'auto';
+                        btn.style.bottom = 'auto';
+                    } catch(e){}
+                }
+                function startDrag(e) {
+                    isDragging = true;
+                    hasMoved = false;
+                    const p = e.touches ? e.touches[0] : e;
+                    startX = p.clientX; startY = p.clientY;
+                    const rect = btn.getBoundingClientRect();
+                    startLeft = rect.left; startTop = rect.top;
+                    btn.style.transform = 'scale(1.15)';
+                }
+                function moveDrag(e) {
+                    if (!isDragging) return;
+                    e.preventDefault();
+                    const p = e.touches ? e.touches[0] : e;
+                    const dx = p.clientX - startX, dy = p.clientY - startY;
+                    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasMoved = true;
+                    let newLeft = startLeft + dx, newTop = startTop + dy;
+                    newLeft = Math.max(0, Math.min(window.innerWidth - 56, newLeft));
+                    newTop = Math.max(60, Math.min(window.innerHeight - 100, newTop));
+                    btn.style.left = newLeft + 'px';
+                    btn.style.top = newTop + 'px';
+                    btn.style.right = 'auto';
+                    btn.style.bottom = 'auto';
+                }
+                function endDrag() {
+                    if (!isDragging) return;
+                    isDragging = false;
+                    btn.style.transform = '';
+                    if (hasMoved) {
+                        const rect = btn.getBoundingClientRect();
+                        localStorage.setItem('aiFloatPos', JSON.stringify({left: rect.left, top: rect.top}));
+                    } else {
+                        window.location.href = '/ai_chat';
+                    }
+                }
+                btn.addEventListener('mousedown', startDrag);
+                document.addEventListener('mousemove', moveDrag);
+                document.addEventListener('mouseup', endDrag);
+                btn.addEventListener('touchstart', startDrag, {passive: false});
+                document.addEventListener('touchmove', moveDrag, {passive: false});
+                document.addEventListener('touchend', endDrag);
+            }
+
+            // 通知提示
+            window.showToast = function(title, body) {
+                document.getElementById('toastTitle').textContent = title;
+                document.getElementById('toastBody').textContent = body;
+                const toast = document.getElementById('toast');
+                toast.classList.add('show');
+                try { document.getElementById('notifySound').play(); } catch(e){}
+                setTimeout(() => toast.classList.remove('show'), 4000);
+            };
+
+            // 注册Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js');
+            }
+        });
+
+        // 全局未读红点刷新函数（其他页面可调用）
+        let lastMsgCount = 0;
+        let lastNotifCount = 0;
+        function updateBadges(data) {
+            const badges = {
+                'badge-msg': data.msg,
+                'badge-files': data.files,
+                'badge-notif': data.notif,
+                'badge-appr': data.appr,
+                'badge-proj': data.proj,
+                'badge-feeds': data.feeds
+            };
+            for (const [id, count] of Object.entries(badges)) {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (count > 0) {
+                        el.textContent = count > 99 ? '99+' : count;
+                        el.style.display = 'flex';
+                    } else {
+                        el.style.display = 'none';
+                    }
+                }
+            }
+        }
+        function refreshUnread() {
+            fetch('/api/unread_counts').then(r=>r.json()).then(d=>{
+                if (d.code === 0) {
+                    updateBadges(d.data);
+                    if (lastMsgCount > 0 && d.data.msg > lastMsgCount) {
+                        showToast('💬 新消息', '你有新的消息');
+                    }
+                    if (lastNotifCount > 0 && d.data.notif > lastNotifCount) {
+                        showToast('📢 新通知', '你有新的通知');
+                    }
+                    lastMsgCount = d.data.msg;
+                    lastNotifCount = d.data.notif;
+                }
+            }).catch(e=>{});
+        }
+        // 页面加载后立即刷新一次，然后定时刷新
+        document.addEventListener('DOMContentLoaded', function() {
+            refreshUnread();
+            setInterval(refreshUnread, 15000);
+        });
+    </script>
+
+    {% if session.get('need_reset_password') %}
+    <!-- 强制重置密码弹窗（不可关闭） -->
+    <style>
+        .reset-pwd-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 99999;
+        }
+        .reset-pwd-box {
+            background: rgba(255,255,255,0.95);
+            border-radius: 24px;
+            padding: 40px;
+            width: 420px;
+            max-width: 90vw;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+            animation: resetPwdIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes resetPwdIn {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .reset-pwd-icon {
+            width: 64px; height: 64px;
+            background: linear-gradient(135deg, #0071e3, #5ac8fa);
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 20px;
+            box-shadow: 0 10px 30px rgba(0,113,227,0.3);
+        }
+        .reset-pwd-title {
+            text-align: center;
+            font-size: 22px;
+            font-weight: 700;
+            color: #1d1d1f;
+            margin-bottom: 8px;
+        }
+        .reset-pwd-desc {
+            text-align: center;
+            font-size: 14px;
+            color: #86868b;
+            margin-bottom: 28px;
+            line-height: 1.5;
+        }
+        .reset-pwd-form .form-group {
+            margin-bottom: 16px;
+        }
+        .reset-pwd-form label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 6px;
+        }
+        .reset-pwd-form input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 1.5px solid #d2d2d7;
+            border-radius: 14px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.2s;
+            box-sizing: border-box;
+        }
+        .reset-pwd-form input:focus {
+            border-color: #0071e3;
+            box-shadow: 0 0 0 4px rgba(0,113,227,0.1);
+        }
+        .reset-pwd-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #0071e3, #5ac8fa);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+        .reset-pwd-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,113,227,0.3); }
+        .reset-pwd-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .reset-pwd-error {
+            background: #fff5f5;
+            color: #ff3b30;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            text-align: center;
+            display: none;
+        }
+    </style>
+    <div class="reset-pwd-overlay" id="resetPwdOverlay">
+        <div class="reset-pwd-box">
+            <div class="reset-pwd-icon">🔐</div>
+            <div class="reset-pwd-title">设置新密码</div>
+            <div class="reset-pwd-desc">您正在使用临时密码登录<br>请设置新密码后即可正常使用系统</div>
+            <div class="reset-pwd-error" id="resetPwdError"></div>
+            <form class="reset-pwd-form" id="resetPwdForm" onsubmit="return submitResetPwd(event)">
+                <div class="form-group">
+                    <label>新密码</label>
+                    <input type="password" id="resetNewPwd" placeholder="请输入新密码（至少6位）" required>
+                </div>
+                <div class="form-group">
+                    <label>确认新密码</label>
+                    <input type="password" id="resetConfirmPwd" placeholder="请再次输入新密码" required>
+                </div>
+                <button type="submit" class="reset-pwd-btn" id="resetPwdSubmitBtn">确认重置并登录</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        function submitResetPwd(e) {
+            e.preventDefault();
+            var newPwd = document.getElementById('resetNewPwd').value;
+            var confirmPwd = document.getElementById('resetConfirmPwd').value;
+            var errorEl = document.getElementById('resetPwdError');
+            var btn = document.getElementById('resetPwdSubmitBtn');
+            errorEl.style.display = 'none';
+            if (newPwd.length < 6) {
+                errorEl.textContent = '密码至少6位';
+                errorEl.style.display = 'block';
+                return false;
+            }
+            if (newPwd !== confirmPwd) {
+                errorEl.textContent = '两次密码不一致';
+                errorEl.style.display = 'block';
+                return false;
+            }
+            btn.disabled = true;
+            btn.textContent = '提交中...';
+            fetch('/api/reset_password', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({new_password: newPwd, confirm_password: confirmPwd})
+            }).then(r => r.json()).then(d => {
+                if (d.code === 0) {
+                    location.reload();
+                } else {
+                    errorEl.textContent = d.msg || '重置失败';
+                    errorEl.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = '确认重置并登录';
+                }
+            }).catch(() => {
+                errorEl.textContent = '网络错误，请重试';
+                errorEl.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = '确认重置并登录';
+            });
+            return false;
+        }
+    </script>
+    {% endif %}
+
+    <!-- 语言切换弹窗 -->
+    <div id="languageModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(8px); z-index:2000; align-items:center; justify-content:center;">
+        <div style="background:white; border-radius:20px; padding:28px; width:90%; max-width:360px; box-shadow:0 20px 60px rgba(0,0,0,0.2); animation:modalIn 0.3s ease;">
+            <h3 style="margin:0 0 20px; font-size:18px; text-align:center;">🌐 选择语言 / Select Language</h3>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <button onclick="setLanguage('zh')" style="padding:14px; border:2px solid #e5e5ea; border-radius:12px; background:white; cursor:pointer; font-size:15px; transition:all 0.2s;" onmouseover="this.style.borderColor='#0071e3';this.style.background='#f5f7fa'" onmouseout="this.style.borderColor='#e5e5ea';this.style.background='white'">
+                    🇨🇳 简体中文
+                </button>
+                <button onclick="setLanguage('zh-TW')" style="padding:14px; border:2px solid #e5e5ea; border-radius:12px; background:white; cursor:pointer; font-size:15px; transition:all 0.2s;" onmouseover="this.style.borderColor='#0071e3';this.style.background='#f5f7fa'" onmouseout="this.style.borderColor='#e5e5ea';this.style.background='white'">
+                    🇭🇰 繁體中文
+                </button>
+                <button onclick="setLanguage('en')" style="padding:14px; border:2px solid #e5e5ea; border-radius:12px; background:white; cursor:pointer; font-size:15px; transition:all 0.2s;" onmouseover="this.style.borderColor='#0071e3';this.style.background='#f5f7fa'" onmouseout="this.style.borderColor='#e5e5ea';this.style.background='white'">
+                    🇺🇸 English
+                </button>
+            </div>
+            <button onclick="closeLanguageModal()" style="margin-top:16px; width:100%; padding:12px; border:none; border-radius:10px; background:#f5f5f7; cursor:pointer; font-size:14px;">取消 / Cancel</button>
+        </div>
+    </div>
+
+    <script>
+    // 语言切换功能
+    const i18nDict = {
+        'zh': {
+            // 导航栏
+            'nav.home': '🏠 首页',
+            'nav.contacts': '💬 通讯录',
+            'nav.files': '📁 文件',
+            'nav.notifications': '🔔 通知',
+            'nav.applications': '📝 审批',
+            'nav.project': '📊 项目',
+            'nav.attendance': '📋 考勤',
+            'nav.schedule': '📅 日程',
+            'nav.feeds': '🌟 动态',
+            'nav.admin': '⚙️ 管理',
+            // 下拉菜单
+            'dropdown.profile': '👤 个人设置',
+            'dropdown.card': '🪪 我的名片',
+            'dropdown.language': '🌐 切换语言',
+            'dropdown.knowledge': '📚 知识库',
+            'dropdown.logout': '🚪 退出登录',
+            // 首页
+            'home.welcome': '👋 你好',
+            'home.today_checkin': '今日打卡',
+            'home.month_count': '本月已打卡',
+            'home.checkin_in': '🕐 上班打卡',
+            'home.checkin_out': '🏃 下班打卡',
+            'home.checked_in': '✓ 已打卡',
+            'home.checkin_rank': '🏆 今日打卡排行',
+            'home.people_checked': '人已打卡',
+            'home.working': '工作中',
+            'home.off_work': '已下班',
+            'home.no_checkin': '今天还没有人打卡',
+            'home.announcements': '📢 系统公告',
+            'home.view_all': '查看全部 →',
+            'home.no_announcement': '暂无公告',
+            'home.pinned': '置顶',
+            'home.urgent': '紧急',
+            'home.normal': '日常',
+            'home.my_tasks': '✅ 我的待办',
+            'home.new_task': '+ 新建待办',
+            'home.no_task': '暂无待办任务',
+            'home.latest_feeds': '🌟 最新动态',
+            'home.no_feed': '暂无动态',
+            'home.post_first': '发布第一条动态',
+            'home.recent_msg': '💬 最近消息',
+            'home.no_msg': '暂无消息',
+            'home.contacts': '通讯录 →',
+            // 通用
+            'ai.title': '✨ 智慧管家',
+            'common.confirm': '确定',
+            'common.cancel': '取消',
+            'common.delete': '删除',
+            'common.edit': '编辑',
+            'common.save': '保存',
+            'common.submit': '提交',
+            'common.loading': '加载中...',
+            'common.success': '操作成功',
+            'common.error': '操作失败',
+            'common.search': '搜索',
+            'common.all': '全部',
+            // 任务状态
+            'task.pending': '待处理',
+            'task.accepted': '已接受',
+            'task.rejected': '已拒绝',
+            'task.in_progress': '进行中',
+            'task.done': '已完成',
+            'task.completed': '已完成',
+            'task.change_status': '改状态',
+            // 聊天
+            'chat.pin': '置顶聊天',
+            'chat.unpin': '取消置顶',
+            'chat.delete': '删除聊天',
+            'chat.me': '我: ',
+            'chat.file': '[文件]',
+            // 新建待办
+            'modal.new_task': '新建待办',
+            'modal.task_placeholder': '待办事项...',
+            'modal.add': '添加',
+            // 审批中心
+            'appr.title': '📝 审批中心',
+            'appr.new': '+ 新建申请',
+            'appr.pending': '⏳ 待我审批',
+            'appr.my': '📋 我的申请',
+            'appr.approved': '📜 我已审批',
+            'appr.submit': '提交申请',
+            'appr.approve': '通过',
+            'appr.reject': '拒绝',
+            'appr.cancel': '取消申请',
+            'appr.delete': '删除申请',
+            'appr.approver': '审批人',
+            'appr.cc': '抄送人',
+            'appr.status_pending': '待审批',
+            'appr.status_approved': '已通过',
+            'appr.status_rejected': '已拒绝',
+            'appr.status_cancelled': '已取消',
+            // 文件管理
+            'files.title': '📁 文件中心',
+            'files.upload': '上传文件',
+            'files.new_folder': '新建文件夹',
+            'files.download': '下载',
+            'files.preview': '预览',
+            'files.delete': '删除',
+            'files.share': '分享',
+            // 项目管理
+            'project.title': '📊 项目管理',
+            'project.new': '新建项目',
+            'project.progress': '项目进度',
+            'project.add_progress': '填报进度',
+            'project.delete': '删除',
+            'project.comment': '批注指示',
+            // 动态
+            'feeds.title': '🌟 动态广场',
+            'feeds.post': '发布动态',
+            'feeds.like': '点赞',
+            'feeds.comment': '评论',
+            'feeds.delete': '删除',
+            // 通知
+            'notif.title': '🔔 通知中心',
+            'notif.publish': '发布通知',
+            'notif.all': '全部通知',
+            // 通讯录
+            'staff.title': '💬 通讯录',
+            'staff.contacts': '联系人',
+            'staff.groups': '我的群聊',
+            'staff.new_group': '创建群聊',
+            // 个人中心
+            'profile.title': '👤 个人中心',
+            'profile.edit': '编辑资料',
+            'profile.settings': '设置',
+            // 管理后台
+            'admin.title': '⚙️ 管理后台',
+            'admin.users': '用户管理',
+            'admin.departments': '部门管理',
+            'admin.audit': '审计日志',
+            // 知识库
+            'kb.title': '📚 知识库',
+            'kb.new_base': '新建知识库',
+            'kb.new_item': '新建条目',
+            'kb.search': '搜索知识',
+            // 考勤
+            'att.title': '📋 考勤统计',
+            'att.export': '导出报表',
+            'att.month': '月份',
+            // 日程
+            'schedule.title': '📅 日程管理',
+            'schedule.new': '新建日程',
+            'schedule.meeting': '预约会议',
+            'schedule.today': '今天',
+            'schedule.prev': '上月',
+            'schedule.next': '下月'
+        },
+        'zh-TW': {
+            // 导航栏
+            'nav.home': '🏠 首頁',
+            'nav.contacts': '💬 通訊錄',
+            'nav.files': '📁 檔案',
+            'nav.notifications': '🔔 通知',
+            'nav.applications': '📝 審批',
+            'nav.project': '📊 項目',
+            'nav.attendance': '📋 考勤',
+            'nav.schedule': '📅 日程',
+            'nav.feeds': '🌟 動態',
+            'nav.admin': '⚙️ 管理',
+            // 下拉菜单
+            'dropdown.profile': '👤 個人設定',
+            'dropdown.card': '🪪 我的名片',
+            'dropdown.language': '🌐 切換語言',
+            'dropdown.knowledge': '📚 知識庫',
+            'dropdown.logout': '🚪 登出',
+            // 首页
+            'home.welcome': '👋 你好',
+            'home.today_checkin': '今日打卡',
+            'home.month_count': '本月已打卡',
+            'home.checkin_in': '🕐 上班打卡',
+            'home.checkin_out': '🏃 下班打卡',
+            'home.checked_in': '✓ 已打卡',
+            'home.checkin_rank': '🏆 今日打卡排行',
+            'home.people_checked': '人已打卡',
+            'home.working': '工作中',
+            'home.off_work': '已下班',
+            'home.no_checkin': '今天還沒有人打卡',
+            'home.announcements': '📢 系統公告',
+            'home.view_all': '查看全部 →',
+            'home.no_announcement': '暫無公告',
+            'home.pinned': '置頂',
+            'home.urgent': '緊急',
+            'home.normal': '日常',
+            'home.my_tasks': '✅ 我的待辦',
+            'home.new_task': '+ 新建待辦',
+            'home.no_task': '暫無待辦任務',
+            'home.latest_feeds': '🌟 最新動態',
+            'home.no_feed': '暫無動態',
+            'home.post_first': '發布第一條動態',
+            'home.recent_msg': '💬 最近訊息',
+            'home.no_msg': '暫無訊息',
+            'home.contacts': '通訊錄 →',
+            // 通用
+            'ai.title': '✨ 智慧管家',
+            'common.confirm': '確定',
+            'common.cancel': '取消',
+            'common.delete': '刪除',
+            'common.edit': '編輯',
+            'common.save': '儲存',
+            'common.submit': '提交',
+            'common.loading': '載入中...',
+            'common.success': '操作成功',
+            'common.error': '操作失敗',
+            'common.search': '搜尋',
+            'common.all': '全部',
+            // 任务状态
+            'task.pending': '待處理',
+            'task.accepted': '已接受',
+            'task.rejected': '已拒絕',
+            'task.in_progress': '進行中',
+            'task.done': '已完成',
+            'task.completed': '已完成',
+            'task.change_status': '改狀態',
+            // 聊天
+            'chat.pin': '置頂聊天',
+            'chat.unpin': '取消置頂',
+            'chat.delete': '刪除聊天',
+            'chat.me': '我: ',
+            'chat.file': '[檔案]',
+            // 新建待办
+            'modal.new_task': '新建待辦',
+            'modal.task_placeholder': '待辦事項...',
+            'modal.add': '新增',
+            // 审批中心
+            'appr.title': '📝 審批中心',
+            'appr.new': '+ 新建申請',
+            'appr.pending': '⏳ 待我審批',
+            'appr.my': '📋 我的申請',
+            'appr.approved': '📜 我已審批',
+            'appr.submit': '提交申請',
+            'appr.approve': '通過',
+            'appr.reject': '拒絕',
+            'appr.cancel': '取消申請',
+            'appr.delete': '刪除申請',
+            'appr.approver': '審批人',
+            'appr.cc': '抄送人',
+            'appr.status_pending': '待審批',
+            'appr.status_approved': '已通過',
+            'appr.status_rejected': '已拒絕',
+            'appr.status_cancelled': '已取消',
+            // 文件管理
+            'files.title': '📁 檔案中心',
+            'files.upload': '上傳檔案',
+            'files.new_folder': '新建資料夾',
+            'files.download': '下載',
+            'files.preview': '預覽',
+            'files.delete': '刪除',
+            'files.share': '分享',
+            // 项目管理
+            'project.title': '📊 項目管理',
+            'project.new': '新建項目',
+            'project.progress': '項目進度',
+            'project.add_progress': '填報進度',
+            'project.delete': '刪除',
+            'project.comment': '批註指示',
+            // 动态
+            'feeds.title': '🌟 動態廣場',
+            'feeds.post': '發布動態',
+            'feeds.like': '點讚',
+            'feeds.comment': '評論',
+            'feeds.delete': '刪除',
+            // 通知
+            'notif.title': '🔔 通知中心',
+            'notif.publish': '發布通知',
+            'notif.all': '全部通知',
+            // 通讯录
+            'staff.title': '💬 通訊錄',
+            'staff.contacts': '聯繫人',
+            'staff.groups': '我的群聊',
+            'staff.new_group': '創建群聊',
+            // 个人中心
+            'profile.title': '👤 個人中心',
+            'profile.edit': '編輯資料',
+            'profile.settings': '設定',
+            // 管理后台
+            'admin.title': '⚙️ 管理後台',
+            'admin.users': '用戶管理',
+            'admin.departments': '部門管理',
+            'admin.audit': '審計日誌',
+            // 知识库
+            'kb.title': '📚 知識庫',
+            'kb.new_base': '新建知識庫',
+            'kb.new_item': '新建條目',
+            'kb.search': '搜尋知識',
+            // 考勤
+            'att.title': '📋 考勤統計',
+            'att.export': '匯出報表',
+            'att.month': '月份',
+            // 日程
+            'schedule.title': '📅 日程管理',
+            'schedule.new': '新建日程',
+            'schedule.meeting': '預約會議',
+            'schedule.today': '今天',
+            'schedule.prev': '上月',
+            'schedule.next': '下月'
+        },
+        'en': {
+            // Navigation
+            'nav.home': '🏠 Home',
+            'nav.contacts': '💬 Contacts',
+            'nav.files': '📁 Files',
+            'nav.notifications': '🔔 Notifications',
+            'nav.applications': '📝 Approval',
+            'nav.project': '📊 Projects',
+            'nav.attendance': '📋 Attendance',
+            'nav.schedule': '📅 Schedule',
+            'nav.feeds': '🌟 Feeds',
+            'nav.admin': '⚙️ Admin',
+            // Dropdown
+            'dropdown.profile': '👤 Profile',
+            'dropdown.card': '🪪 My Card',
+            'dropdown.language': '🌐 Language',
+            'dropdown.knowledge': '📚 Knowledge',
+            'dropdown.logout': '🚪 Logout',
+            // Home
+            'home.welcome': '👋 Hello',
+            'home.today_checkin': 'Today Check-in',
+            'home.month_count': 'Checked in this month',
+            'home.checkin_in': '🕐 Clock In',
+            'home.checkin_out': '🏃 Clock Out',
+            'home.checked_in': '✓ Done',
+            'home.checkin_rank': '🏆 Today Check-in Ranking',
+            'home.people_checked': 'people checked in',
+            'home.working': 'Working',
+            'home.off_work': 'Off Work',
+            'home.no_checkin': 'No one has checked in today',
+            'home.announcements': '📢 Announcements',
+            'home.view_all': 'View All →',
+            'home.no_announcement': 'No announcements',
+            'home.pinned': 'Pinned',
+            'home.urgent': 'Urgent',
+            'home.normal': 'Normal',
+            'home.my_tasks': '✅ My Tasks',
+            'home.new_task': '+ New Task',
+            'home.no_task': 'No pending tasks',
+            'home.latest_feeds': '🌟 Latest Feeds',
+            'home.no_feed': 'No feeds yet',
+            'home.post_first': 'Post first feed',
+            'home.recent_msg': '💬 Recent Messages',
+            'home.no_msg': 'No messages',
+            'home.contacts': 'Contacts →',
+            // Common
+            'ai.title': '✨ AI Assistant',
+            'common.confirm': 'Confirm',
+            'common.cancel': 'Cancel',
+            'common.delete': 'Delete',
+            'common.edit': 'Edit',
+            'common.save': 'Save',
+            'common.submit': 'Submit',
+            'common.loading': 'Loading...',
+            'common.error': 'Operation failed',
+            'common.success': 'Success',
+            'common.search': 'Search',
+            'common.all': 'All',
+            // Task status
+            'task.pending': 'Pending',
+            'task.accepted': 'Accepted',
+            'task.rejected': 'Rejected',
+            'task.in_progress': 'In Progress',
+            'task.done': 'Completed',
+            'task.completed': 'Completed',
+            'task.change_status': 'Status',
+            // Chat
+            'chat.pin': 'Pin Chat',
+            'chat.unpin': 'Unpin Chat',
+            'chat.delete': 'Delete Chat',
+            'chat.me': 'Me: ',
+            'chat.file': '[File]',
+            // New task modal
+            'modal.new_task': 'New Task',
+            'modal.task_placeholder': 'Task description...',
+            'modal.add': 'Add',
+            // Approval
+            'appr.title': '📝 Approval Center',
+            'appr.new': '+ New Request',
+            'appr.pending': '⏳ Pending My Approval',
+            'appr.my': '📋 My Requests',
+            'appr.approved': '📜 Approved by Me',
+            'appr.submit': 'Submit',
+            'appr.approve': 'Approve',
+            'appr.reject': 'Reject',
+            'appr.cancel': 'Cancel',
+            'appr.delete': 'Delete',
+            'appr.approver': 'Approver',
+            'appr.cc': 'CC',
+            'appr.status_pending': 'Pending',
+            'appr.status_approved': 'Approved',
+            'appr.status_rejected': 'Rejected',
+            'appr.status_cancelled': 'Cancelled',
+            // Files
+            'files.title': '📁 File Center',
+            'files.upload': 'Upload File',
+            'files.new_folder': 'New Folder',
+            'files.download': 'Download',
+            'files.preview': 'Preview',
+            'files.delete': 'Delete',
+            'files.share': 'Share',
+            // Projects
+            'project.title': '📊 Project Management',
+            'project.new': 'New Project',
+            'project.progress': 'Progress',
+            'project.add_progress': 'Add Progress',
+            'project.delete': 'Delete',
+            'project.comment': 'Comment',
+            // Feeds
+            'feeds.title': '🌟 Feeds',
+            'feeds.post': 'Post',
+            'feeds.like': 'Like',
+            'feeds.comment': 'Comment',
+            'feeds.delete': 'Delete',
+            // Notifications
+            'notif.title': '🔔 Notifications',
+            'notif.publish': 'Publish',
+            'notif.all': 'All Notifications',
+            // Contacts
+            'staff.title': '💬 Contacts',
+            'staff.contacts': 'People',
+            'staff.groups': 'My Groups',
+            'staff.new_group': 'New Group',
+            // Profile
+            'profile.title': '👤 Profile',
+            'profile.edit': 'Edit Profile',
+            'profile.settings': 'Settings',
+            // Admin
+            'admin.title': '⚙️ Admin Panel',
+            'admin.users': 'User Management',
+            'admin.departments': 'Departments',
+            'admin.audit': 'Audit Log',
+            // Knowledge Base
+            'kb.title': '📚 Knowledge Base',
+            'kb.new_base': 'New Base',
+            'kb.new_item': 'New Item',
+            'kb.search': 'Search',
+            // Attendance
+            'att.title': '📋 Attendance',
+            'att.export': 'Export',
+            'att.month': 'Month',
+            // Schedule
+            'schedule.title': '📅 Schedule',
+            'schedule.new': 'New Event',
+            'schedule.meeting': 'New Meeting',
+            'schedule.today': 'Today',
+            'schedule.prev': 'Prev',
+            'schedule.next': 'Next'
+        }
+    };
+
+    // 补充翻译键（全局扩展，覆盖所有页面）
+    const _extraI18n = {
+        'zh': {
+            // staff 通讯录
+            'staff.title': '🏢 组织通讯录',
+            'staff.groups': '💬 我的群聊',
+            'staff.new_group': '+ 建群',
+            'staff.no_groups': '暂无群聊，点击右上角建群',
+            'staff.by_role': '按职位',
+            'staff.by_dept': '按部门',
+            'staff.group_owner': '群主',
+            'staff.people': '人',
+            // modal 弹窗
+            'modal.create_group': '创建群聊',
+            'modal.group_name': '群名称',
+            'modal.group_name_placeholder': '输入群名称',
+            'modal.select_members': '选择成员（可多选）',
+            'modal.enter_group_name': '请输入群名称',
+            'modal.select_at_least_one': '请至少选择一个成员',
+            'modal.group_settings': '群设置',
+            'modal.transfer_owner': '转让群主',
+            'modal.select_new_owner': '选择新群主',
+            'modal.select_new_owner_prompt': '请选择新群主',
+            'modal.dissolve_group': '解散群聊',
+            'modal.confirm_transfer': '确定将群主转让给该成员？',
+            'modal.confirm_dissolve': '确定解散该群聊？所有消息和成员将被删除，不可恢复！',
+            'modal.confirm_delete_group': '确定删除此群聊记录？删除后将从最近消息中移除，群聊本身不会被解散。',
+            // common 通用
+            'common.create': '创建',
+            'common.close': '关闭',
+            'common.create_failed': '创建失败',
+            'common.retry': '操作失败，请重试',
+            'common.retry_later': '操作失败，请稍后重试',
+            'common.delete_failed': '删除失败，请重试',
+            // chat 聊天
+            'chat.no_msg': '暂无消息',
+            'chat.pin': '置顶聊天',
+            'chat.unpin': '取消置顶',
+            'chat.delete': '删除聊天',
+            // files 文件
+            'files.all_files': '全部文件',
+            'files.folders': '文件目录',
+            'files.recycle': '回收站',
+            'files.file_name': '文件名',
+            'files.size': '大小',
+            'files.uploader': '上传者',
+            'files.upload_time': '上传时间',
+            'files.actions': '操作',
+            'files.no_files': '暂无文件',
+            'files.upload_success': '上传成功',
+            'files.upload_failed': '上传失败',
+            'files.delete_confirm': '确定删除该文件？删除后可在回收站恢复。',
+            'files.restore': '恢复',
+            'files.permanent_delete': '彻底删除',
+            'files.empty_recycle': '清空回收站',
+            'files.empty_recycle_confirm': '确定清空回收站？所有文件将被永久删除，不可恢复！',
+            'files.no_recycle': '回收站为空',
+            // notif 通知
+            'notif.title': '🔔 通知公告',
+            'notif.publish': '发布通知',
+            'notif.pinned': '置顶',
+            'notif.urgent': '紧急',
+            'notif.normal': '日常',
+            'notif.delete': '删除',
+            'notif.delete_confirm': '确定删除该通知？',
+            'notif.no_notifications': '暂无通知',
+            'notif.title_placeholder': '通知标题',
+            'notif.content_placeholder': '通知内容',
+            'notif.publish_success': '发布成功',
+            // appr 审批
+            'appr.new_application': '新建申请',
+            'appr.pending_approval': '待我审批',
+            'appr.my_applications': '我的申请',
+            'appr.approved_by_me': '我已审批',
+            'appr.application_type': '申请类型',
+            'appr.status': '状态',
+            'appr.applicant': '申请人',
+            'appr.create_time': '申请时间',
+            'appr.actions': '操作',
+            'appr.view': '查看',
+            'appr.approve': '通过',
+            'appr.reject': '拒绝',
+            'appr.cancel': '取消申请',
+            'appr.delete': '删除',
+            'appr.no_applications': '暂无申请',
+            'appr.submit_success': '提交成功',
+            // project 项目
+            'project.title': '📊 项目管理',
+            'project.new_task': '发布任务',
+            'project.task_list': '任务列表',
+            'project.assignee': '指派人',
+            'project.status': '状态',
+            'project.report_progress': '填报进度',
+            'project.comment': '批注指示',
+            'project.delete': '删除',
+            'project.no_tasks': '暂无任务',
+            // feeds 动态
+            'feeds.title': '🌟 工作动态',
+            'feeds.post': '发布动态',
+            'feeds.placeholder': '分享你的工作日常...',
+            'feeds.like': '点赞',
+            'feeds.comment': '评论',
+            'feeds.delete': '删除',
+            'feeds.comment_placeholder': '写评论...',
+            'feeds.delete_confirm': '确定删除该动态？',
+            'feeds.no_feeds': '暂无动态',
+            // kb 知识库
+            'kb.title': '📚 知识库',
+            'kb.new_base': '新建知识库',
+            'kb.new_item': '添加条目',
+            'kb.search_placeholder': '搜索知识库...',
+            'kb.enable': '启用',
+            'kb.disable': '禁用',
+            'kb.edit': '编辑',
+            'kb.delete': '删除',
+            'kb.all_bases': '全部知识库',
+            'kb.tip': '只有启用的知识库才会对接AI智慧管家',
+            'kb.no_bases': '暂无知识库',
+            // schedule 日程
+            'schedule.title': '📅 日程管理',
+            'schedule.new_event': '新建日程',
+            'schedule.new_meeting': '预约会议',
+            'schedule.my_events': '我的日程',
+            'schedule.meeting_list': '会议列表',
+            'schedule.accept': '接受',
+            'schedule.reject': '拒绝',
+            'schedule.today': '今天',
+            'schedule.prev': '上月',
+            'schedule.next': '下月',
+            // att 考勤
+            'att.title': '📋 考勤统计',
+            'att.total_staff': '员工总数',
+            'att.normal': '正常打卡',
+            'att.late': '迟到',
+            'att.early_leave': '早退',
+            'att.absent': '缺勤',
+            'att.export': '导出报表',
+            'att.month': '月份',
+            'att.name': '姓名',
+            'att.username': '用户名',
+            'att.department': '部门',
+            'att.position': '职位',
+            'att.work_days': '出勤天数',
+            // admin 管理
+            'admin.title': '⚙️ 管理员后台',
+            'admin.user_management': '用户管理',
+            'admin.department_management': '部门管理',
+            'admin.audit_log': '审计日志',
+            'admin.pending_users': '待审批用户',
+            'admin.reset_requests': '重置密码申请',
+            'admin.info_change_requests': '信息变更申请',
+            'admin.enable': '启用',
+            'admin.disable': '禁用',
+            'admin.delete': '删除',
+            'admin.reset_password': '重置密码',
+            // profile 个人
+            'profile.title': '👤 个人中心',
+            'profile.edit': '编辑资料',
+            'profile.basic_info': '基本信息',
+            'profile.name': '姓名',
+            'profile.username': '用户名',
+            'profile.role': '角色',
+            'profile.department': '部门',
+            'profile.position': '职位',
+            'profile.phone': '手机',
+            'profile.email': '邮箱',
+            'profile.gender': '性别',
+            'profile.save': '保存',
+            // login 登录
+            'login.title': 'GRC-OA 企业智能办公平台',
+            'login.login': '登录',
+            'login.username_placeholder': '请输入用户名',
+            'login.password_placeholder': '请输入密码',
+            'login.forgot_password': '忘记密码',
+            'login.register': '注册账号',
+            // register 注册
+            'register.title': '注册账号',
+            'register.register': '注册',
+            'register.has_account': '已有账号？去登录',
+            // ai AI对话
+            'ai.title': '🤖 AI智慧管家',
+            'ai.placeholder': '输入你的问题...',
+            'ai.send': '发送',
+            // file_preview 文件预览
+            'preview.back': '返回',
+            'preview.download': '下载',
+            'preview.file_type': '文件类型',
+            'preview.file_size': '文件大小',
+            'preview.security_level': '密级',
+            'preview.uploader': '上传者',
+            'preview.upload_time': '上传时间',
+            'preview.not_supported': '该文件类型暂不支持在线预览，请下载后查看',
+            // chat 聊天新增
+            'chat.input_placeholder': '输入消息，按回车发送，Shift+Enter换行',
+            'chat.emoji': '表情',
+            'chat.send_image': '发送图片',
+            'chat.send_file': '发送文件',
+            'chat.all_staff': '全员群',
+            'chat.members': '位成员',
+            'chat.members_btn': '成员',
+            'chat.group_members': '群成员',
+            'common.send': '发送',
+            'common.batch_delete': '批量删除',
+            // files 文件新增
+            'files.upload': '上传文件',
+            'files.new_folder': '新建文件夹',
+            'files.download': '下载',
+            'files.preview': '预览',
+            'files.delete': '删除',
+            'files.type': '类型',
+            'files.deleter': '删除人',
+            'files.delete_time': '删除时间',
+            'files.recycle_tip': '删除的文件/文件夹可在此恢复',
+            'files.restore_confirm': '确定恢复此项吗？',
+            'files.permanent_delete_confirm': '确定彻底删除？此操作不可恢复！',
+            // preview 文件预览新增
+            'preview.type_image': '图片',
+            'preview.type_pdf': 'PDF文档',
+            'preview.type_video': '视频',
+            'preview.type_audio': '音频',
+            'preview.type_text': '文本文件',
+            'preview.type_office': 'Office文档',
+            'preview.type_other': '其他文件',
+            'preview.video_not_supported': '您的浏览器不支持视频播放，请下载后查看。',
+            'preview.audio_not_supported': '您的浏览器不支持音频播放，请下载后查看。',
+            'preview.office_hint': '正在使用本地引擎解析Office文档。如果预览效果不佳，请点击右上角下载按钮下载后查看。',
+            'preview.parsing': '正在解析文档...',
+            'preview.parse_failed': '文档解析失败',
+            'preview.parse_failed_tip': '该文档可能格式较复杂，请下载后使用Word打开',
+            // ai AI对话新增
+            'ai.online': '在线',
+            'ai.kb_connected': '知识库已接入',
+            'ai.clear': '清空',
+            'ai.welcome': '你好！我是 GRC-OA 智慧管家 🤖\n\n我可以帮你解答公司制度、流程规范等问题，也可以陪你聊天、写文案、做分析。有什么可以帮你的吗？',
+            'ai.from_kb': '📚 来自企业知识库',
+            // login 登录新增
+            'login.page_title': '登录 - GRC-OA 智能办公平台',
+            'login.subtitle': '企业智能办公平台',
+            'login.username': '用户名',
+            'login.password': '密码',
+            'login.login_btn': '登 录',
+            // register 注册新增
+            'register.page_title': '注册 - GRC-OA 智能办公平台',
+            'register.subtitle': '加入 GRC-OA 智能办公平台',
+            'register.username': '用户名',
+            'register.password': '密码',
+            'register.confirm_password': '确认密码',
+            'register.username_placeholder': '设置用户名',
+            'register.password_placeholder': '设置密码',
+            'register.confirm_password_placeholder': '再次输入密码',
+            'register.register_btn': '注 册',
+            // forgot 忘记密码
+            'forgot.page_title': '找回密码 - GRC-OA',
+            'forgot.title': '找回密码',
+            'forgot.subtitle': '提交申请后由管理员审批',
+            'forgot.username': '用户名',
+            'forgot.reason': '申请理由',
+            'forgot.username_placeholder': '请输入您的用户名',
+            'forgot.reason_placeholder': '请简单说明找回密码的原因',
+            'forgot.submit': '提交申请',
+            'forgot.back_login': '返回登录',
+            // reset 重置密码
+            'reset.page_title': '重置密码 - GRC-OA',
+            'reset.title': '设置新密码',
+            'reset.new_password': '新密码',
+            'reset.confirm_password': '确认密码',
+            'reset.new_password_placeholder': '请输入新密码（至少6位）',
+            'reset.confirm_password_placeholder': '请再次输入新密码',
+            'reset.confirm': '确认重置并登录',
+            'reset.hint': '您正在使用临时密码登录，请设置新密码后继续使用',
+            // home 首页问候语（多语言）
+            'home.greeting_morning': '早上好，新的一天开始啦！',
+            'home.greeting_forenoon': '上午好，工作顺利吗？',
+            'home.greeting_noon': '中午好，记得吃饭休息哦~',
+            'home.greeting_afternoon': '下午好，继续加油！',
+            'home.greeting_evening': '傍晚好，快下班啦！',
+            'home.greeting_night': '晚上好，辛苦了一天！',
+            'home.quote_1': '今天也要元气满满地工作哦！',
+            'home.quote_2': '每一份努力，都不会被辜负。',
+            'home.quote_3': '保持热爱，奔赴山海。',
+            'home.quote_4': '越努力，越幸运。',
+            'home.quote_5': '脚踏实地，仰望星空。',
+            'home.quote_6': '不积跬步，无以至千里。',
+            'home.quote_7': '星光不问赶路人，时光不负有心人。',
+            'home.quote_8': '你的坚持，终将美好。',
+            'home.quote_9': '生活明朗，万物可爱。',
+            'home.quote_10': '人间值得，未来可期。',
+            'home.quote_11': '万事胜意，来日可期。',
+            'home.quote_12': '以梦为马，不负韶华。',
+            'home.quote_13': '不忘初心，方得始终。',
+            'home.quote_14': '慢慢来，比较快。',
+            'home.quote_15': '做自己的太阳，无需凭借谁的光。',
+            'home.quote_16': '愿你眼中有光，心中有爱。',
+            'home.quote_17': '每一天都是新的开始。',
+            'home.quote_18': '努力成为更好的自己。',
+            'home.quote_19': '加油，你是最棒的！',
+            'home.quote_20': '相信自己，你比想象中更强大。',
+            'home.quote_21': '所有的美好，都会如期而至。',
+            'home.quote_22': '保持微笑，继续前行。',
+            'home.quote_23': '心若向阳，无畏悲伤。',
+            'home.quote_24': '纵有疾风起，人生不言弃。'
+        },
+        'zh-TW': {
+            // staff 通訊錄
+            'staff.title': '🏢 組織通訊錄',
+            'staff.groups': '💬 我的群聊',
+            'staff.new_group': '+ 建群',
+            'staff.no_groups': '暫無群聊，點擊右上角建群',
+            'staff.by_role': '按職位',
+            'staff.by_dept': '按部門',
+            'staff.group_owner': '群主',
+            'staff.people': '人',
+            // modal 彈窗
+            'modal.create_group': '創建群聊',
+            'modal.group_name': '群名稱',
+            'modal.group_name_placeholder': '輸入群名稱',
+            'modal.select_members': '選擇成員（可多選）',
+            'modal.enter_group_name': '請輸入群名稱',
+            'modal.select_at_least_one': '請至少選擇一個成員',
+            'modal.group_settings': '群設置',
+            'modal.transfer_owner': '轉讓群主',
+            'modal.select_new_owner': '選擇新群主',
+            'modal.select_new_owner_prompt': '請選擇新群主',
+            'modal.dissolve_group': '解散群聊',
+            'modal.confirm_transfer': '確定將群主轉讓給該成員？',
+            'modal.confirm_dissolve': '確定解散該群聊？所有消息和成員將被刪除，不可恢復！',
+            'modal.confirm_delete_group': '確定刪除此群聊記錄？刪除後將從最近消息中移除，群聊本身不會被解散。',
+            // common 通用
+            'common.create': '創建',
+            'common.close': '關閉',
+            'common.create_failed': '創建失敗',
+            'common.retry': '操作失敗，請重試',
+            'common.retry_later': '操作失敗，請稍後重試',
+            'common.delete_failed': '刪除失敗，請重試',
+            // chat 聊天
+            'chat.no_msg': '暫無消息',
+            'chat.pin': '置頂聊天',
+            'chat.unpin': '取消置頂',
+            'chat.delete': '刪除聊天',
+            // files 文件
+            'files.all_files': '全部文件',
+            'files.folders': '文件目錄',
+            'files.recycle': '回收站',
+            'files.file_name': '文件名',
+            'files.size': '大小',
+            'files.uploader': '上傳者',
+            'files.upload_time': '上傳時間',
+            'files.actions': '操作',
+            'files.no_files': '暫無文件',
+            'files.upload_success': '上傳成功',
+            'files.upload_failed': '上傳失敗',
+            'files.delete_confirm': '確定刪除該文件？刪除後可在回收站恢復。',
+            'files.restore': '恢復',
+            'files.permanent_delete': '徹底刪除',
+            'files.empty_recycle': '清空回收站',
+            'files.empty_recycle_confirm': '確定清空回收站？所有文件將被永久刪除，不可恢復！',
+            'files.no_recycle': '回收站為空',
+            // notif 通知
+            'notif.title': '🔔 通知公告',
+            'notif.publish': '發布通知',
+            'notif.pinned': '置頂',
+            'notif.urgent': '緊急',
+            'notif.normal': '日常',
+            'notif.delete': '刪除',
+            'notif.delete_confirm': '確定刪除該通知？',
+            'notif.no_notifications': '暫無通知',
+            'notif.title_placeholder': '通知標題',
+            'notif.content_placeholder': '通知內容',
+            'notif.publish_success': '發布成功',
+            // appr 審批
+            'appr.new_application': '新建申請',
+            'appr.pending_approval': '待我審批',
+            'appr.my_applications': '我的申請',
+            'appr.approved_by_me': '我已審批',
+            'appr.application_type': '申請類型',
+            'appr.status': '狀態',
+            'appr.applicant': '申請人',
+            'appr.create_time': '申請時間',
+            'appr.actions': '操作',
+            'appr.view': '查看',
+            'appr.approve': '通過',
+            'appr.reject': '拒絕',
+            'appr.cancel': '取消申請',
+            'appr.delete': '刪除',
+            'appr.no_applications': '暫無申請',
+            'appr.submit_success': '提交成功',
+            // project 項目
+            'project.title': '📊 項目管理',
+            'project.new_task': '發布任務',
+            'project.task_list': '任務列表',
+            'project.assignee': '指派人',
+            'project.status': '狀態',
+            'project.report_progress': '填報進度',
+            'project.comment': '批註指示',
+            'project.delete': '刪除',
+            'project.no_tasks': '暫無任務',
+            // feeds 動態
+            'feeds.title': '🌟 工作動態',
+            'feeds.post': '發布動態',
+            'feeds.placeholder': '分享你的工作日常...',
+            'feeds.like': '點贊',
+            'feeds.comment': '評論',
+            'feeds.delete': '刪除',
+            'feeds.comment_placeholder': '寫評論...',
+            'feeds.delete_confirm': '確定刪除該動態？',
+            'feeds.no_feeds': '暫無動態',
+            // kb 知識庫
+            'kb.title': '📚 知識庫',
+            'kb.new_base': '新建知識庫',
+            'kb.new_item': '添加條目',
+            'kb.search_placeholder': '搜索知識庫...',
+            'kb.enable': '啟用',
+            'kb.disable': '禁用',
+            'kb.edit': '編輯',
+            'kb.delete': '刪除',
+            'kb.all_bases': '全部知識庫',
+            'kb.tip': '只有啟用的知識庫才會對接AI智慧管家',
+            'kb.no_bases': '暫無知識庫',
+            // schedule 日程
+            'schedule.title': '📅 日程管理',
+            'schedule.new_event': '新建日程',
+            'schedule.new_meeting': '預約會議',
+            'schedule.my_events': '我的日程',
+            'schedule.meeting_list': '會議列表',
+            'schedule.accept': '接受',
+            'schedule.reject': '拒絕',
+            'schedule.today': '今天',
+            'schedule.prev': '上月',
+            'schedule.next': '下月',
+            // att 考勤
+            'att.title': '📋 考勤統計',
+            'att.total_staff': '員工總數',
+            'att.normal': '正常打卡',
+            'att.late': '遲到',
+            'att.early_leave': '早退',
+            'att.absent': '缺勤',
+            'att.export': '導出報表',
+            'att.month': '月份',
+            'att.name': '姓名',
+            'att.username': '用戶名',
+            'att.department': '部門',
+            'att.position': '職位',
+            'att.work_days': '出勤天數',
+            // admin 管理
+            'admin.title': '⚙️ 管理員後台',
+            'admin.user_management': '用戶管理',
+            'admin.department_management': '部門管理',
+            'admin.audit_log': '審計日誌',
+            'admin.pending_users': '待審批用戶',
+            'admin.reset_requests': '重置密碼申請',
+            'admin.info_change_requests': '信息變更申請',
+            'admin.enable': '啟用',
+            'admin.disable': '禁用',
+            'admin.delete': '刪除',
+            'admin.reset_password': '重置密碼',
+            // profile 個人
+            'profile.title': '👤 個人中心',
+            'profile.edit': '編輯資料',
+            'profile.basic_info': '基本信息',
+            'profile.name': '姓名',
+            'profile.username': '用戶名',
+            'profile.role': '角色',
+            'profile.department': '部門',
+            'profile.position': '職位',
+            'profile.phone': '手機',
+            'profile.email': '郵箱',
+            'profile.gender': '性別',
+            'profile.save': '保存',
+            // login 登錄
+            'login.title': 'GRC-OA 企業智能辦公平台',
+            'login.login': '登錄',
+            'login.username_placeholder': '請輸入用戶名',
+            'login.password_placeholder': '請輸入密碼',
+            'login.forgot_password': '忘記密碼',
+            'login.register': '註冊賬號',
+            // register 註冊
+            'register.title': '註冊賬號',
+            'register.register': '註冊',
+            'register.has_account': '已有賬號？去登錄',
+            // ai AI對話
+            'ai.title': '🤖 AI智慧管家',
+            'ai.placeholder': '輸入你的問題...',
+            'ai.send': '發送',
+            // file_preview 文件預覽
+            'preview.back': '返回',
+            'preview.download': '下載',
+            'preview.file_type': '文件類型',
+            'preview.file_size': '文件大小',
+            'preview.security_level': '密級',
+            'preview.uploader': '上傳者',
+            'preview.upload_time': '上傳時間',
+            'preview.not_supported': '該文件類型暫不支持在線預覽，請下載後查看',
+            // chat 聊天新增
+            'chat.input_placeholder': '輸入訊息，按回車發送，Shift+Enter換行',
+            'chat.emoji': '表情',
+            'chat.send_image': '發送圖片',
+            'chat.send_file': '發送文件',
+            'chat.all_staff': '全員群',
+            'chat.members': '位成員',
+            'chat.members_btn': '成員',
+            'chat.group_members': '群成員',
+            'common.send': '發送',
+            'common.batch_delete': '批量刪除',
+            // files 文件新增
+            'files.upload': '上傳文件',
+            'files.new_folder': '新建文件夾',
+            'files.download': '下載',
+            'files.preview': '預覽',
+            'files.delete': '刪除',
+            'files.type': '類型',
+            'files.deleter': '刪除人',
+            'files.delete_time': '刪除時間',
+            'files.recycle_tip': '刪除的文件/文件夾可在此恢復',
+            'files.restore_confirm': '確定恢復此項嗎？',
+            'files.permanent_delete_confirm': '確定徹底刪除？此操作不可恢復！',
+            // preview 文件预览新增
+            'preview.type_image': '圖片',
+            'preview.type_pdf': 'PDF文檔',
+            'preview.type_video': '視頻',
+            'preview.type_audio': '音頻',
+            'preview.type_text': '文本文件',
+            'preview.type_office': 'Office文檔',
+            'preview.type_other': '其他文件',
+            'preview.video_not_supported': '您的瀏覽器不支持視頻播放，請下載後查看。',
+            'preview.audio_not_supported': '您的瀏覽器不支持音頻播放，請下載後查看。',
+            'preview.office_hint': '正在使用本地引擎解析Office文檔。如果預覽效果不佳，請點擊右上角下載按鈕下載後查看。',
+            'preview.parsing': '正在解析文檔...',
+            'preview.parse_failed': '文檔解析失敗',
+            'preview.parse_failed_tip': '該文檔可能格式較複雜，請下載後使用Word打開',
+            // ai AI对话新增
+            'ai.online': '在線',
+            'ai.kb_connected': '知識庫已接入',
+            'ai.clear': '清空',
+            'ai.welcome': '你好！我是 GRC-OA 智慧管家 🤖\n\n我可以幫你解答公司制度、流程規範等問題，也可以陪你聊天、寫文案、做分析。有什麼可以幫你的嗎？',
+            'ai.from_kb': '📚 來自企業知識庫',
+            // login 登录新增
+            'login.page_title': '登錄 - GRC-OA 智能辦公平台',
+            'login.subtitle': '企業智能辦公平台',
+            'login.username': '用戶名',
+            'login.password': '密碼',
+            'login.login_btn': '登 錄',
+            // register 注册新增
+            'register.page_title': '註冊 - GRC-OA 智能辦公平台',
+            'register.subtitle': '加入 GRC-OA 智能辦公平台',
+            'register.username': '用戶名',
+            'register.password': '密碼',
+            'register.confirm_password': '確認密碼',
+            'register.username_placeholder': '設置用戶名',
+            'register.password_placeholder': '設置密碼',
+            'register.confirm_password_placeholder': '再次輸入密碼',
+            'register.register_btn': '註 冊',
+            // forgot 忘记密码
+            'forgot.page_title': '找回密碼 - GRC-OA',
+            'forgot.title': '找回密碼',
+            'forgot.subtitle': '提交申請後由管理員審批',
+            'forgot.username': '用戶名',
+            'forgot.reason': '申請理由',
+            'forgot.username_placeholder': '請輸入您的用戶名',
+            'forgot.reason_placeholder': '請簡單說明找回密碼的原因',
+            'forgot.submit': '提交申請',
+            'forgot.back_login': '返回登錄',
+            // reset 重置密码
+            'reset.page_title': '重置密碼 - GRC-OA',
+            'reset.title': '設置新密碼',
+            'reset.new_password': '新密碼',
+            'reset.confirm_password': '確認密碼',
+            'reset.new_password_placeholder': '請輸入新密碼（至少6位）',
+            'reset.confirm_password_placeholder': '請再次輸入新密碼',
+            'reset.confirm': '確認重置並登錄',
+            'reset.hint': '您正在使用臨時密碼登錄，請設置新密碼後繼續使用',
+            // home 首页问候语（多语言）
+            'home.greeting_morning': '早上好，新的一天開始啦！',
+            'home.greeting_forenoon': '上午好，工作順利嗎？',
+            'home.greeting_noon': '中午好，記得吃飯休息哦~',
+            'home.greeting_afternoon': '下午好，繼續加油！',
+            'home.greeting_evening': '傍晚好，快下班啦！',
+            'home.greeting_night': '晚上好，辛苦了一天！',
+            'home.quote_1': '今天也要元氣滿滿地工作哦！',
+            'home.quote_2': '每一份努力，都不會被辜負。',
+            'home.quote_3': '保持熱愛，奔赴山海。',
+            'home.quote_4': '越努力，越幸運。',
+            'home.quote_5': '腳踏實地，仰望星空。',
+            'home.quote_6': '不積跬步，無以至千里。',
+            'home.quote_7': '星光不問趕路人，時光不負有心人。',
+            'home.quote_8': '你的堅持，終將美好。',
+            'home.quote_9': '生活明朗，萬物可愛。',
+            'home.quote_10': '人間值得，未來可期。',
+            'home.quote_11': '萬事勝意，來日可期。',
+            'home.quote_12': '以夢為馬，不負韶華。',
+            'home.quote_13': '不忘初心，方得始終。',
+            'home.quote_14': '慢慢來，比較快。',
+            'home.quote_15': '做自己的太陽，無需憑藉誰的光。',
+            'home.quote_16': '願你眼中有光，心中有愛。',
+            'home.quote_17': '每一天都是新的開始。',
+            'home.quote_18': '努力成為更好的自己。',
+            'home.quote_19': '加油，你是最棒的！',
+            'home.quote_20': '相信自己，你比想象中更強大。',
+            'home.quote_21': '所有的美好，都會如期而至。',
+            'home.quote_22': '保持微笑，繼續前行。',
+            'home.quote_23': '心若向陽，無畏悲傷。',
+            'home.quote_24': '縱有疾風起，人生不言棄。'
+        },
+        'en': {
+            // staff
+            'staff.title': '🏢 Organization Contacts',
+            'staff.groups': '💬 My Groups',
+            'staff.new_group': '+ New Group',
+            'staff.no_groups': 'No groups yet, click New Group to create',
+            'staff.by_role': 'By Role',
+            'staff.by_dept': 'By Department',
+            'staff.group_owner': 'Owner',
+            'staff.people': '',
+            // modal
+            'modal.create_group': 'Create Group',
+            'modal.group_name': 'Group Name',
+            'modal.group_name_placeholder': 'Enter group name',
+            'modal.select_members': 'Select Members (multiple)',
+            'modal.enter_group_name': 'Please enter group name',
+            'modal.select_at_least_one': 'Please select at least one member',
+            'modal.group_settings': 'Group Settings',
+            'modal.transfer_owner': 'Transfer Ownership',
+            'modal.select_new_owner': 'Select new owner',
+            'modal.select_new_owner_prompt': 'Please select a new owner',
+            'modal.dissolve_group': 'Dissolve Group',
+            'modal.confirm_transfer': 'Transfer ownership to this member?',
+            'modal.confirm_dissolve': 'Dissolve this group? All messages and members will be deleted permanently!',
+            'modal.confirm_delete_group': 'Delete this group chat record? It will be removed from recent messages, but the group itself will not be dissolved.',
+            // common
+            'common.create': 'Create',
+            'common.close': 'Close',
+            'common.create_failed': 'Create failed',
+            'common.retry': 'Operation failed, please retry',
+            'common.retry_later': 'Operation failed, please try again later',
+            'common.delete_failed': 'Delete failed, please retry',
+            // chat
+            'chat.no_msg': 'No messages',
+            'chat.pin': 'Pin Chat',
+            'chat.unpin': 'Unpin',
+            'chat.delete': 'Delete Chat',
+            // files
+            'files.all_files': 'All Files',
+            'files.folders': 'Folders',
+            'files.recycle': 'Recycle Bin',
+            'files.file_name': 'File Name',
+            'files.size': 'Size',
+            'files.uploader': 'Uploader',
+            'files.upload_time': 'Upload Time',
+            'files.actions': 'Actions',
+            'files.no_files': 'No files',
+            'files.upload_success': 'Upload successful',
+            'files.upload_failed': 'Upload failed',
+            'files.delete_confirm': 'Delete this file? It can be restored from Recycle Bin.',
+            'files.restore': 'Restore',
+            'files.permanent_delete': 'Delete Permanently',
+            'files.empty_recycle': 'Empty Recycle Bin',
+            'files.empty_recycle_confirm': 'Empty Recycle Bin? All files will be permanently deleted!',
+            'files.no_recycle': 'Recycle Bin is empty',
+            // notif
+            'notif.title': '🔔 Notifications',
+            'notif.publish': 'Publish',
+            'notif.pinned': 'Pinned',
+            'notif.urgent': 'Urgent',
+            'notif.normal': 'Normal',
+            'notif.delete': 'Delete',
+            'notif.delete_confirm': 'Delete this notification?',
+            'notif.no_notifications': 'No notifications',
+            'notif.title_placeholder': 'Notification title',
+            'notif.content_placeholder': 'Notification content',
+            'notif.publish_success': 'Published successfully',
+            // appr
+            'appr.new_application': 'New Application',
+            'appr.pending_approval': 'Pending My Approval',
+            'appr.my_applications': 'My Applications',
+            'appr.approved_by_me': 'Approved by Me',
+            'appr.application_type': 'Type',
+            'appr.status': 'Status',
+            'appr.applicant': 'Applicant',
+            'appr.create_time': 'Created',
+            'appr.actions': 'Actions',
+            'appr.view': 'View',
+            'appr.approve': 'Approve',
+            'appr.reject': 'Reject',
+            'appr.cancel': 'Cancel',
+            'appr.delete': 'Delete',
+            'appr.no_applications': 'No applications',
+            'appr.submit_success': 'Submitted successfully',
+            // project
+            'project.title': '📊 Project Management',
+            'project.new_task': 'New Task',
+            'project.task_list': 'Task List',
+            'project.assignee': 'Assignee',
+            'project.status': 'Status',
+            'project.report_progress': 'Report Progress',
+            'project.comment': 'Comment',
+            'project.delete': 'Delete',
+            'project.no_tasks': 'No tasks',
+            // feeds
+            'feeds.title': '🌟 Work Feeds',
+            'feeds.post': 'Post',
+            'feeds.placeholder': 'Share your work updates...',
+            'feeds.like': 'Like',
+            'feeds.comment': 'Comment',
+            'feeds.delete': 'Delete',
+            'feeds.comment_placeholder': 'Write a comment...',
+            'feeds.delete_confirm': 'Delete this post?',
+            'feeds.no_feeds': 'No posts',
+            // kb
+            'kb.title': '📚 Knowledge Base',
+            'kb.new_base': 'New Base',
+            'kb.new_item': 'Add Item',
+            'kb.search_placeholder': 'Search knowledge base...',
+            'kb.enable': 'Enable',
+            'kb.disable': 'Disable',
+            'kb.edit': 'Edit',
+            'kb.delete': 'Delete',
+            'kb.all_bases': 'All Bases',
+            'kb.tip': 'Only enabled bases are connected to AI Assistant',
+            'kb.no_bases': 'No knowledge bases',
+            // schedule
+            'schedule.title': '📅 Schedule',
+            'schedule.new_event': 'New Event',
+            'schedule.new_meeting': 'New Meeting',
+            'schedule.my_events': 'My Events',
+            'schedule.meeting_list': 'Meeting List',
+            'schedule.accept': 'Accept',
+            'schedule.reject': 'Reject',
+            'schedule.today': 'Today',
+            'schedule.prev': 'Prev',
+            'schedule.next': 'Next',
+            // att
+            'att.title': '📋 Attendance',
+            'att.total_staff': 'Total Staff',
+            'att.normal': 'Normal',
+            'att.late': 'Late',
+            'att.early_leave': 'Early Leave',
+            'att.absent': 'Absent',
+            'att.export': 'Export',
+            'att.month': 'Month',
+            'att.name': 'Name',
+            'att.username': 'Username',
+            'att.department': 'Department',
+            'att.position': 'Position',
+            'att.work_days': 'Work Days',
+            // admin
+            'admin.title': '⚙️ Admin Panel',
+            'admin.user_management': 'User Management',
+            'admin.department_management': 'Departments',
+            'admin.audit_log': 'Audit Log',
+            'admin.pending_users': 'Pending Users',
+            'admin.reset_requests': 'Password Reset Requests',
+            'admin.info_change_requests': 'Info Change Requests',
+            'admin.enable': 'Enable',
+            'admin.disable': 'Disable',
+            'admin.delete': 'Delete',
+            'admin.reset_password': 'Reset Password',
+            // profile
+            'profile.title': '👤 Profile',
+            'profile.edit': 'Edit Profile',
+            'profile.basic_info': 'Basic Info',
+            'profile.name': 'Name',
+            'profile.username': 'Username',
+            'profile.role': 'Role',
+            'profile.department': 'Department',
+            'profile.position': 'Position',
+            'profile.phone': 'Phone',
+            'profile.email': 'Email',
+            'profile.gender': 'Gender',
+            'profile.save': 'Save',
+            // login
+            'login.title': 'GRC-OA Enterprise Office Platform',
+            'login.login': 'Login',
+            'login.username_placeholder': 'Enter username',
+            'login.password_placeholder': 'Enter password',
+            'login.forgot_password': 'Forgot Password',
+            'login.register': 'Register',
+            // register
+            'register.title': 'Register',
+            'register.register': 'Register',
+            'register.has_account': 'Already have an account? Login',
+            // ai
+            'ai.title': '🤖 AI Assistant',
+            'ai.placeholder': 'Type your question...',
+            'ai.send': 'Send',
+            // file_preview
+            'preview.back': 'Back',
+            'preview.download': 'Download',
+            'preview.file_type': 'Type',
+            'preview.file_size': 'Size',
+            'preview.security_level': 'Security Level',
+            'preview.uploader': 'Uploader',
+            'preview.upload_time': 'Upload Time',
+            'preview.not_supported': 'This file type is not supported for online preview. Please download to view.',
+            // chat 聊天新增
+            'chat.input_placeholder': 'Type a message, Enter to send, Shift+Enter for new line',
+            'chat.emoji': 'Emoji',
+            'chat.send_image': 'Send Image',
+            'chat.send_file': 'Send File',
+            'chat.all_staff': 'All Staff',
+            'chat.members': 'members',
+            'chat.members_btn': 'Members',
+            'chat.group_members': 'Group Members',
+            'common.send': 'Send',
+            'common.batch_delete': 'Batch Delete',
+            // files 文件新增
+            'files.upload': 'Upload',
+            'files.new_folder': 'New Folder',
+            'files.download': 'Download',
+            'files.preview': 'Preview',
+            'files.delete': 'Delete',
+            'files.type': 'Type',
+            'files.deleter': 'Deleter',
+            'files.delete_time': 'Delete Time',
+            'files.recycle_tip': 'Deleted files/folders can be restored here',
+            'files.restore_confirm': 'Restore this item?',
+            'files.permanent_delete_confirm': 'Permanently delete? This cannot be undone!',
+            // preview 文件预览新增
+            'preview.type_image': 'Image',
+            'preview.type_pdf': 'PDF Document',
+            'preview.type_video': 'Video',
+            'preview.type_audio': 'Audio',
+            'preview.type_text': 'Text File',
+            'preview.type_office': 'Office Document',
+            'preview.type_other': 'Other File',
+            'preview.video_not_supported': 'Your browser does not support video playback. Please download to view.',
+            'preview.audio_not_supported': 'Your browser does not support audio playback. Please download to view.',
+            'preview.office_hint': 'Using local engine to parse Office document. If preview is not good, please click download button.',
+            'preview.parsing': 'Parsing document...',
+            'preview.parse_failed': 'Document parsing failed',
+            'preview.parse_failed_tip': 'This document may have complex formatting. Please download and open with Word.',
+            // ai AI对话新增
+            'ai.online': 'Online',
+            'ai.kb_connected': 'Knowledge Base Connected',
+            'ai.clear': 'Clear',
+            'ai.welcome': 'Hello! I am GRC-OA AI Assistant 🤖\n\nI can help you with company policies, process specifications, and also chat, write copy, and do analysis. How can I help you?',
+            'ai.from_kb': '📚 From Enterprise Knowledge Base',
+            // login 登录新增
+            'login.page_title': 'Login - GRC-OA Enterprise Office Platform',
+            'login.subtitle': 'Enterprise Office Platform',
+            'login.username': 'Username',
+            'login.password': 'Password',
+            'login.login_btn': 'Login',
+            // register 注册新增
+            'register.page_title': 'Register - GRC-OA Enterprise Office Platform',
+            'register.subtitle': 'Join GRC-OA Enterprise Office Platform',
+            'register.username': 'Username',
+            'register.password': 'Password',
+            'register.confirm_password': 'Confirm Password',
+            'register.username_placeholder': 'Set username',
+            'register.password_placeholder': 'Set password',
+            'register.confirm_password_placeholder': 'Enter password again',
+            'register.register_btn': 'Register',
+            // forgot 忘记密码
+            'forgot.page_title': 'Forgot Password - GRC-OA',
+            'forgot.title': 'Forgot Password',
+            'forgot.subtitle': 'Submit request for admin approval',
+            'forgot.username': 'Username',
+            'forgot.reason': 'Reason',
+            'forgot.username_placeholder': 'Enter your username',
+            'forgot.reason_placeholder': 'Briefly explain why you need to reset password',
+            'forgot.submit': 'Submit Request',
+            'forgot.back_login': 'Back to Login',
+            // reset 重置密码
+            'reset.page_title': 'Reset Password - GRC-OA',
+            'reset.title': 'Set New Password',
+            'reset.new_password': 'New Password',
+            'reset.confirm_password': 'Confirm Password',
+            'reset.new_password_placeholder': 'Enter new password (min 6 chars)',
+            'reset.confirm_password_placeholder': 'Enter new password again',
+            'reset.confirm': 'Confirm Reset & Login',
+            'reset.hint': 'You are logged in with a temporary password. Please set a new password to continue.',
+            // home 首页问候语（多语言）
+            'home.greeting_morning': 'Good morning, a new day begins!',
+            'home.greeting_forenoon': 'Good forenoon, how is work going?',
+            'home.greeting_noon': 'Good noon, remember to eat and rest~',
+            'home.greeting_afternoon': 'Good afternoon, keep going!',
+            'home.greeting_evening': 'Good evening, almost off work!',
+            'home.greeting_night': 'Good night, hard work today!',
+            'home.quote_1': 'Stay energetic at work today!',
+            'home.quote_2': 'Every effort will be rewarded.',
+            'home.quote_3': 'Keep your passion, chase your dreams.',
+            'home.quote_4': 'The harder you work, the luckier you get.',
+            'home.quote_5': 'Stay grounded, reach for the stars.',
+            'home.quote_6': 'A journey of a thousand miles begins with a single step.',
+            'home.quote_7': 'Starlight does not ask the traveler, time does not fail the willing heart.',
+            'home.quote_8': 'Your persistence will lead to beauty.',
+            'home.quote_9': 'Life is bright, everything is lovely.',
+            'home.quote_10': 'Life is worth living, the future is promising.',
+            'home.quote_11': 'All the best, the future is promising.',
+            'home.quote_12': 'Use dreams as horses, live up to your youth.',
+            'home.quote_13': 'Never forget why you started, and you can accomplish your mission.',
+            'home.quote_14': 'Slow and steady wins the race.',
+            'home.quote_15': 'Be your own sun, no need to rely on others light.',
+            'home.quote_16': 'May you have light in your eyes and love in your heart.',
+            'home.quote_17': 'Every day is a new beginning.',
+            'home.quote_18': 'Strive to become a better version of yourself.',
+            'home.quote_19': 'Come on, you are the best!',
+            'home.quote_20': 'Believe in yourself, you are stronger than you think.',
+            'home.quote_21': 'All good things will come as expected.',
+            'home.quote_22': 'Keep smiling, keep moving forward.',
+            'home.quote_23': 'If your heart is sunny, you have nothing to fear.',
+            'home.quote_24': 'Even if the wind blows hard, life never gives up.'
+        }
+    };
+    Object.keys(_extraI18n).forEach(function(lang) {
+        if (i18nDict[lang]) {
+            Object.assign(i18nDict[lang], _extraI18n[lang]);
+        }
+    });
+
+    // 当前语言（默认繁体中文）
+    let currentLang = localStorage.getItem('preferred_language') || 'zh-TW';
+    // 全局翻译函数，供各页面JS动态内容使用
+    function t(key) {
+        const dict = i18nDict[currentLang] || i18nDict['zh-TW'];
+        return dict[key] || key;
+    }
+    function showLanguageModal() {
+        const modal = document.getElementById('languageModal');
+        modal.style.display = 'flex';
+    }
+    function closeLanguageModal() {
+        document.getElementById('languageModal').style.display = 'none';
+    }
+    function setLanguage(lang) {
+        localStorage.setItem('preferred_language', lang);
+        currentLang = lang;
+        applyLanguage(lang);
+        closeLanguageModal();
+        location.reload();
+    }
+    function applyLanguage(lang) {
+        const dict = i18nDict[lang] || i18nDict['zh-TW'];
+        // 翻译文本内容
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (dict[key]) {
+                el.textContent = dict[key];
+            }
+        });
+        // 翻译placeholder
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            if (dict[key]) {
+                el.placeholder = dict[key];
+            }
+        });
+        // 翻译title属性
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+            const key = el.getAttribute('data-i18n-title');
+            if (dict[key]) {
+                el.title = dict[key];
+            }
+        });
+        document.documentElement.lang = lang === 'en' ? 'en' : (lang === 'zh-TW' ? 'zh-TW' : 'zh-CN');
+    }
+    // 立即应用语言（不等待DOMContentLoaded，减少闪烁）
+    applyLanguage(currentLang);
+    // DOM加载完成后再次应用（确保动态元素也被翻译）
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { applyLanguage(currentLang); });
+    }
+    // 点击弹窗外部关闭
+    document.getElementById('languageModal').addEventListener('click', function(e) {
+        if (e.target === this) closeLanguageModal();
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .notif-card {
+        padding: 20px 24px;
+        border-radius: 14px;
+        margin-bottom: 14px;
+        transition: all 0.25s;
+        border: 1px solid #f0f0f5;
+        background: white;
+        position: relative;
+    }
+    .notif-card:hover {
+        transform: translateX(4px);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    .notif-card.pinned {
+        background: linear-gradient(145deg, #fff5f5, #ffe8e8);
+        border-color: #ffd0d0;
+    }
+    .notif-card.urgent {
+        background: linear-gradient(145deg, #fff8f0, #fff0e0);
+        border-color: #ffe0c0;
+    }
+    .notif-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 10px;
+    }
+    .notif-title-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+    }
+    .notif-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #1d1d1f;
+    }
+    .notif-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    .delete-btn {
+        padding: 4px 10px;
+        background: #fff5f5;
+        border: 1px solid #ffd6d6;
+        border-radius: 6px;
+        color: #ff3b30;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .delete-btn:hover {
+        background: #ffe8e8;
+    }
+    .priority-tag {
+        padding: 3px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+    }
+    .priority-tag.pinned {
+        background: linear-gradient(135deg, #ff3b30, #ff6b6b);
+        color: white;
+        box-shadow: 0 2px 6px rgba(255, 59, 48, 0.3);
+    }
+    .priority-tag.urgent {
+        background: linear-gradient(135deg, #ff9500, #ff6b00);
+        color: white;
+        box-shadow: 0 2px 6px rgba(255, 149, 0, 0.3);
+    }
+    .priority-tag.normal {
+        background: #e8e8ed;
+        color: #86868b;
+    }
+    .notif-unread {
+        width: 8px;
+        height: 8px;
+        background: #ff3b30;
+        border-radius: 50%;
+        flex-shrink: 0;
+        box-shadow: 0 0 6px rgba(255, 59, 48, 0.5);
+    }
+    .notif-content {
+        font-size: 14px;
+        line-height: 1.7;
+        color: #1d1d1f;
+        margin-bottom: 12px;
+    }
+    .notif-meta {
+        font-size: 12px;
+        color: #86868b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .notif-meta .dot {
+        width: 3px;
+        height: 3px;
+        background: #c7c7cc;
+        border-radius: 50%;
+    }
+    .publish-form-card {
+        background: linear-gradient(145deg, #f8faff, #f0f5ff);
+        border: 1px solid #d4e4fc;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+    .priority-select-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+    }
+    .priority-option {
+        flex: 1;
+        padding: 10px;
+        border: 2px solid #e0e0e5;
+        border-radius: 10px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 13px;
+        font-weight: 500;
+    }
+    .priority-option:hover { border-color: #0071e3; }
+    .priority-option.selected {
+        border-color: #0071e3;
+        background: #e8f0fe;
+        color: #0071e3;
+    }
+    .priority-option.pinned.selected {
+        border-color: #ff3b30;
+        background: #ffe8e8;
+        color: #ff3b30;
+    }
+    .priority-option.urgent.selected {
+        border-color: #ff9500;
+        background: #fff0e0;
+        color: #ff9500;
+    }
+</style>
+
+<div class="card">
+    <div class="card-title">
+        <span data-i18n="notif.title">📢 通知公告</span>
+        {% if can_publish %}
+        <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="togglePublishForm()" data-i18n="notif.publish">+ 发布通知</button>
+        {% endif %}
+    </div>
+
+    {% if can_publish %}
+    <div id="publishForm" style="display:none; margin-bottom:24px;">
+        <div class="publish-form-card">
+            <form method="post" action="{{ url_for('publish_notification') }}">
+                <div class="form-group">
+                    <label data-i18n="notif.title_label">通知标题</label>
+                    <input type="text" name="title" class="form-control" required placeholder="请输入通知标题" data-i18n-placeholder="notif.title_placeholder">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="notif.content_label">通知内容</label>
+                    <textarea name="content" class="form-control" required placeholder="请输入通知内容" rows="4" data-i18n-placeholder="notif.content_placeholder"></textarea>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="notif.priority_label">紧急程度</label>
+                    <div class="priority-select-group">
+                        <div class="priority-option pinned" onclick="selectPriority(this, '置顶')">
+                            🔴 <span data-i18n="notif.pinned">置顶</span>
+                        </div>
+                        <div class="priority-option urgent" onclick="selectPriority(this, '紧急')">
+                            🟠 <span data-i18n="notif.urgent">紧急</span>
+                        </div>
+                        <div class="priority-option normal selected" onclick="selectPriority(this, '日常')">
+                            ⚪ <span data-i18n="notif.normal">日常</span>
+                        </div>
+                    </div>
+                    <input type="hidden" name="priority" id="priorityInput" value="日常">
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="togglePublishForm()" data-i18n="common.cancel">取消</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="notif.publish">发布通知</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    {% for notif in notifications %}
+    <div class="notif-card {% if notif.priority == '置顶' %}pinned{% elif notif.priority == '紧急' %}urgent{% endif %}" id="notif-{{ notif.id }}">
+        <div class="notif-header">
+            <div class="notif-title-row">
+                <span class="priority-tag {% if notif.priority == '置顶' %}pinned{% elif notif.priority == '紧急' %}urgent{% else %}normal{% endif %}">
+                    {{ notif.priority }}
+                </span>
+                <h4 class="notif-title">{{ notif.title }}</h4>
+            </div>
+            <div class="notif-actions">
+                {% if not notif.is_read %}
+                <div class="notif-unread"></div>
+                {% endif %}
+                {% if can_publish and (notif.publisher_id == user.id or user.role == '超级管理员') %}
+                <button class="delete-btn" onclick="deleteNotif({{ notif.id }})" data-i18n="common.delete">删除</button>
+                {% endif %}
+            </div>
+        </div>
+        <div class="notif-content">{{ notif.content }}</div>
+        <div class="notif-meta">
+            <span>{{ notif.publisher_name }}</span>
+            <span class="dot"></span>
+            <span>{{ notif.publish_time }}</span>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div style="font-size:48px; margin-bottom:12px; opacity:0.3;">📭</div>
+        <span data-i18n="notif.no_notifications">暂无通知</span>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    // 进入通知页面后立即刷新未读红点
+    if (typeof refreshUnread === 'function') refreshUnread();
+    
+    function togglePublishForm() {
+        const form = document.getElementById('publishForm');
+        form.style.display = form.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function selectPriority(el, value) {
+        document.querySelectorAll('.priority-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+        document.getElementById('priorityInput').value = value;
+    }
+    function deleteNotif(id) {
+        if (!confirm(t('notif.delete_confirm'))) return;
+        fetch(`/notification/delete/${id}`, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 0) {
+                    document.getElementById('notif-' + id).remove();
+                } else {
+                    alert(data.msg);
+                }
+            });
+    }
+</script>
+{% endblock %}

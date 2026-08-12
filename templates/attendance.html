@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .attendance-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    .attendance-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 20px;
+        padding: 20px 24px;
+        background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(248,249,251,0.95));
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 16px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        flex-wrap: wrap;
+    }
+    .attendance-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #1d1d1f;
+    }
+    .month-selector {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+    }
+    .month-selector input {
+        padding: 8px 12px;
+        border: 1px solid #e5e5ea;
+        border-radius: 10px;
+        font-size: 14px;
+        background: #f8f9fb;
+    }
+    .stat-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        text-align: center;
+    }
+    .stat-card .value {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .stat-card .label {
+        font-size: 13px;
+        color: #86868b;
+    }
+    .stat-card.total .value { color: #0071e3; }
+    .stat-card.normal .value { color: #34c759; }
+    .stat-card.late .value { color: #ff9500; }
+    .stat-card.early .value { color: #5856d6; }
+    .stat-card.absent .value { color: #ff3b30; }
+    .attendance-table-container {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        overflow: hidden;
+    }
+    .attendance-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .attendance-table th {
+        background: #f8f9fb;
+        padding: 14px 16px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        color: #86868b;
+        border-bottom: 1px solid #f0f0f5;
+    }
+    .attendance-table td {
+        padding: 14px 16px;
+        font-size: 14px;
+        border-bottom: 1px solid #f0f0f5;
+        color: #1d1d1f;
+    }
+    .attendance-table tr:hover {
+        background: #fafbfc;
+    }
+    .badge-attendance {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .badge-normal { background: #d4edda; color: #155724; }
+    .badge-late { background: #fff3cd; color: #856404; }
+    .badge-early { background: #cce5ff; color: #004085; }
+    .badge-absent { background: #f8d7da; color: #721c24; }
+    .btn-export {
+        background: linear-gradient(135deg, #34c759, #30b350);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: none;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btn-export:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(52,199,89,0.3);
+    }
+</style>
+
+<div class="attendance-container">
+    <div class="attendance-header">
+        <div class="attendance-title" data-i18n="att.title">📊 考勤统计报表</div>
+        <div class="month-selector">
+            <label style="font-size:14px; color:#86868b;" data-i18n="att.month">月份：</label>
+            <input type="month" id="monthSelect" value="{{ year_month }}" onchange="changeMonth()">
+            <button class="btn-export" onclick="exportCSV()">
+                📥 <span data-i18n="att.export">导出Excel</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stat-cards">
+        <div class="stat-card total">
+            <div class="value">{{ report_data|length }}</div>
+            <div class="label" data-i18n="att.total_staff">员工总数</div>
+        </div>
+        <div class="stat-card normal">
+            <div class="value">{{ report_data|sum(attribute='normal') }}</div>
+            <div class="label" data-i18n="att.normal">正常打卡</div>
+        </div>
+        <div class="stat-card late">
+            <div class="value">{{ report_data|sum(attribute='late') }}</div>
+            <div class="label" data-i18n="att.late">迟到次数</div>
+        </div>
+        <div class="stat-card early">
+            <div class="value">{{ report_data|sum(attribute='early') }}</div>
+            <div class="label" data-i18n="att.early_leave">早退次数</div>
+        </div>
+        <div class="stat-card absent">
+            <div class="value">{{ report_data|sum(attribute='absent') }}</div>
+            <div class="label" data-i18n="att.absent">缺勤次数</div>
+        </div>
+    </div>
+
+    <!-- 考勤明细表 -->
+    <div class="attendance-table-container">
+        <table class="attendance-table">
+            <thead>
+                <tr>
+                    <th data-i18n="att.name">姓名</th>
+                    <th data-i18n="att.username">用户名</th>
+                    <th data-i18n="att.department">部门</th>
+                    <th data-i18n="att.position">职位</th>
+                    <th data-i18n="att.work_days">出勤天数</th>
+                    <th data-i18n="att.normal">正常</th>
+                    <th data-i18n="att.late">迟到</th>
+                    <th data-i18n="att.early_leave">早退</th>
+                    <th data-i18n="att.absent">缺勤</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td style="font-weight:600;">{{ row.real_name }}</td>
+                    <td>{{ row.username }}</td>
+                    <td>{{ row.department }}</td>
+                    <td>{{ row.role }}</td>
+                    <td><strong>{{ row.work_days }}</strong></td>
+                    <td><span class="badge-attendance badge-normal">{{ row.normal }}</span></td>
+                    <td>{% if row.late > 0 %}<span class="badge-attendance badge-late">{{ row.late }}</span>{% else %}0{% endif %}</td>
+                    <td>{% if row.early > 0 %}<span class="badge-attendance badge-early">{{ row.early }}</span>{% else %}0{% endif %}</td>
+                    <td>{% if row.absent > 0 %}<span class="badge-attendance badge-absent">{{ row.absent }}</span>{% else %}0{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function changeMonth() {
+    const month = document.getElementById('monthSelect').value;
+    window.location.href = '/attendance?month=' + month;
+}
+function exportCSV() {
+    const month = document.getElementById('monthSelect').value;
+    window.location.href = '/attendance/export?month=' + month;
+}
+</script>
+{% endblock %}

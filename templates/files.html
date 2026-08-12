@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+@media (max-width: 768px) {
+    .files-container {
+        grid-template-columns: 1fr !important;
+    }
+    .files-container > .card:first-child {
+        position: static !important;
+    }
+}
+</style>
+{% macro render_dept_options(depts, parent_id, level) %}
+{% for d in depts if d.parent_id == parent_id %}
+<option value="{{ d.id }}">{{ '　' * level }}{{ d.name }}</option>
+{{ render_dept_options(depts, d.id, level + 1) }}
+{% endfor %}
+{% endmacro %}
+<div class="files-container" style="display:grid; grid-template-columns: 260px 1fr; gap:20px;">
+    <!-- 左侧部门树 -->
+    <div class="card" style="height:fit-content; position:sticky; top:84px;">
+        <div class="card-title">
+            <span data-i18n="files.folders">📂 文件目录</span>
+            <a href="/recycle_bin" style="margin-left:auto; font-size:12px; color:var(--text-secondary); text-decoration:none;" data-i18n="files.recycle">🗑️ 回收站</a>
+        </div>
+        <div style="margin-bottom:12px;">
+            <a href="/files" class="folder-item" style="display:block; padding:10px 12px; border-radius:8px; text-decoration:none; color:var(--text); font-size:14px; {% if not current_folder_id %}background:#e8f0fe; color:var(--primary); font-weight:600;{% endif %} transition:var(--transition);" onmouseover="this.style.background='#f5f7fa'" onmouseout="this.style.background='{% if not current_folder_id %}#e8f0fe{% else %}transparent{% endif %}'">
+                <span data-i18n="files.all_files">📁 全部文件</span>
+            </a>
+        </div>
+        <div id="folderTree">
+            {% macro render_folder(folder, level) %}
+            <div style="padding-left:{{ level * 16 }}px;">
+                <a href="/files/{{ folder.id }}" class="folder-item" style="display:block; padding:8px 12px; border-radius:8px; text-decoration:none; color:var(--text); font-size:13px; {% if current_folder_id == folder.id %}background:#e8f0fe; color:var(--primary); font-weight:600;{% endif %} transition:var(--transition);" onmouseover="this.style.background='#f5f7fa'" onmouseout="this.style.background='{% if current_folder_id == folder.id %}#e8f0fe{% else %}transparent{% endif %}'">
+                    {% if folder.locked %}🔒{% else %}📁{% endif %} {{ folder.name }}
+                    {% if folder.security_level != '普通' %}
+                    <span class="badge {% if folder.security_level == '秘密' or folder.security_level == '机密' %}badge-secret{% elif folder.security_level == '重要' %}badge-warning{% else %}badge-info{% endif %}" style="margin-left:4px; font-size:9px; padding:1px 5px;">{{ folder.security_level }}</span>
+                    {% endif %}
+                </a>
+                {% for child in folder.children if child.is_deleted == 0 %}
+                {{ render_folder(child, level + 1) }}
+                {% endfor %}
+            </div>
+            {% endmacro %}
+            {% for folder in folders %}
+            {{ render_folder(folder, 0) }}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 右侧文件列表 -->
+    <div>
+        <!-- 面包屑 -->
+        <div class="card" style="margin-bottom:16px; padding:14px 20px;">
+            <div style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                <a href="/files" style="color:var(--text-secondary); text-decoration:none;" data-i18n="files.all_files">全部文件</a>
+                {% for crumb in breadcrumbs %}
+                <span style="color:var(--text-secondary);">/</span>
+                <a href="/files/{{ crumb.id }}" style="color:var(--text); text-decoration:none; font-weight:500;">{{ crumb.name }}</a>
+                {% endfor %}
+                <div style="margin-left:auto; display:flex; gap:8px;">
+                    {% if user.is_admin or user.username == 'tassem' %}
+                    <button class="btn btn-sm btn-danger" id="batchDeleteBtn" style="display:none;" onclick="batchDelete()">🗑️ <span data-i18n="common.batch_delete">批量删除</span></button>
+                    {% endif %}
+                    <button class="btn btn-sm btn-secondary" onclick="document.getElementById('newFolderForm').style.display='block'" data-i18n="files.new_folder">📁 新建文件夹</button>
+                    {% if current_folder_id %}
+                    <button class="btn btn-sm btn-primary" onclick="document.getElementById('uploadForm').style.display='block'" data-i18n="files.upload">⬆️ 上传文件</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 上传表单 -->
+        <div class="card" id="uploadForm" style="display:none; margin-bottom:16px;">
+            <form method="post" action="/upload" enctype="multipart/form-data" id="uploadFormEl">
+                <input type="hidden" name="folder_id" value="{{ current_folder_id or '' }}">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div>
+                        <label style="font-size:12px; color:var(--text-secondary);" data-i18n="files.security_level">密级</label>
+                        <select name="security_level" id="uploadSecLevel" class="form-control" style="padding:6px 10px; font-size:13px;" onchange="toggleAllowedUsers('upload', this.value)">
+                            <option value="普通" data-i18n="files.level_normal">普通（全员可见）</option>
+                            <option value="重要" data-i18n="files.level_important">重要（中层及以上）</option>
+                            <option value="秘密" data-i18n="files.level_secret">秘密（高层及以上）</option>
+                            <option value="机密" data-i18n="files.level_confidential">机密（指定人员）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:12px; color:var(--text-secondary);" data-i18n="files.department">所属部门</label>
+                        <select name="department_id" class="form-control" style="padding:6px 10px; font-size:13px;">
+                            <option value="" data-i18n="files.all_company">全公司</option>
+                            {{ render_dept_options(all_depts, None, 0) }}
+                        </select>
+                    </div>
+                </div>
+                <div id="uploadAllowedUsers" style="display:none; margin-bottom:12px; padding:12px; background:var(--bg-secondary); border-radius:8px; max-height:150px; overflow-y:auto;">
+                    <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:8px;" data-i18n="files.select_allowed_users">选择可访问人员（勾选后仅这些人可见）</label>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap:6px;">
+                        {% for u in all_users %}
+                        <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; padding:4px;">
+                            <input type="checkbox" name="allowed_user_ids" value="{{ u.id }}" style="cursor:pointer;">
+                            <span>{{ u.username }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <input type="file" name="file" class="form-control" style="flex:1; font-size:13px;" required>
+                    <button type="submit" class="btn btn-primary" data-i18n="files.upload">上传</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 新建文件夹表单 -->
+        <div class="card" id="newFolderForm" style="display:none; margin-bottom:16px;">
+            <form method="post" action="/folder/create" id="newFolderFormEl">
+                <input type="hidden" name="parent_id" value="{{ current_folder_id or '' }}">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div>
+                        <label style="font-size:12px; color:var(--text-secondary);" data-i18n="files.folder_name">文件夹名称</label>
+                        <input type="text" name="name" class="form-control" placeholder="文件夹名" required data-i18n-placeholder="files.folder_name_placeholder">
+                    </div>
+                    <div>
+                        <label style="font-size:12px; color:var(--text-secondary);" data-i18n="files.security_level">密级</label>
+                        <select name="security_level" id="folderSecLevel" class="form-control" style="padding:6px 10px; font-size:13px;" onchange="toggleAllowedUsers('folder', this.value)">
+                            <option value="普通" data-i18n="files.level_normal">普通（全员可见）</option>
+                            <option value="重要" data-i18n="files.level_important">重要（中层及以上）</option>
+                            <option value="秘密" data-i18n="files.level_secret">秘密（高层及以上）</option>
+                            <option value="机密" data-i18n="files.level_confidential">机密（指定人员）</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="font-size:12px; color:var(--text-secondary);" data-i18n="files.department">所属部门</label>
+                    <select name="department_id" class="form-control" style="padding:6px 10px; font-size:13px;">
+                        <option value="" data-i18n="files.all_company">全公司</option>
+                        {{ render_dept_options(all_depts, None, 0) }}
+                    </select>
+                </div>
+                <div id="folderAllowedUsers" style="display:none; margin-bottom:12px; padding:12px; background:var(--bg-secondary); border-radius:8px; max-height:150px; overflow-y:auto;">
+                    <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:8px;" data-i18n="files.select_allowed_users">选择可访问人员（勾选后仅这些人可见）</label>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap:6px;">
+                        {% for u in all_users %}
+                        <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; padding:4px;">
+                            <input type="checkbox" name="allowed_user_ids" value="{{ u.id }}" style="cursor:pointer;">
+                            <span>{{ u.username }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div style="display:flex; gap:10px; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('newFolderForm').style.display='none'" data-i18n="common.cancel">取消</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="common.create">创建</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 文件/文件夹列表 -->
+        <div class="card">
+            {% if folders or files %}
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap:16px;">
+                {% for folder in folders %}
+                <div style="position:relative; padding:20px; border-radius:12px; text-align:center; transition:var(--transition); cursor:{% if folder.locked %}not-allowed{% else %}pointer{% endif %}; {% if folder.locked %}opacity:0.5;{% endif %}" 
+                     class="{% if not folder.locked %}file-item{% endif %}"
+                     onmouseover="{% if not folder.locked %}this.style.transform='translateY(-4px)'; this.style.boxShadow='var(--shadow-md)'{% endif %}" 
+                     onmouseout="{% if not folder.locked %}this.style.transform=''; this.style.boxShadow=''{% endif %}">
+                    {% if not folder.locked %}
+                    {% if user.is_admin or user.username == 'tassem' %}
+                    <input type="checkbox" class="file-check" value="folder-{{ folder.id }}" onclick="event.stopPropagation(); toggleBatchBtn()" style="position:absolute; top:8px; left:8px; width:16px; height:16px; cursor:pointer; z-index:10;">
+                    {% endif %}
+                    {% if user.is_admin or user.username == 'tassem' or user.role == '高层领导' or folder.creator_id == user.id %}
+                    <button onclick="event.stopPropagation(); deleteFolder({{ folder.id }})" style="position:absolute; top:6px; right:6px; background:none; border:none; color:#ff3b30; cursor:pointer; font-size:16px; opacity:0.5; padding:2px; z-index:10;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">×</button>
+                    {% endif %}
+                    <div onclick="{% if not folder.locked %}location.href='/files/{{ folder.id }}'{% endif %}">
+                    {% endif %}
+                    {% if folder.locked %}<div class="lock-icon">🔒</div>{% endif %}
+                    <div style="font-size:48px; margin-bottom:8px;">{% if folder.locked %}🔒{% else %}📁{% endif %}</div>
+                    <div style="font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ folder.name }}</div>
+                    {% if folder.security_level != '普通' %}
+                    <div style="margin-top:4px;"><span class="badge {% if folder.security_level in ['秘密','机密'] %}badge-secret{% elif folder.security_level == '重要' %}badge-warning{% else %}badge-info{% endif %}" style="font-size:9px; padding:1px 6px;">{{ folder.security_level }}</span></div>
+                    {% endif %}
+                    {% if not folder.locked %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                {% for f in files %}
+                <div style="position:relative; padding:20px; border-radius:12px; text-align:center; transition:var(--transition); cursor:{% if f.locked %}not-allowed{% else %}pointer{% endif %}; {% if f.locked %}opacity:0.5;{% endif %}"
+                     class="{% if not f.locked %}file-item{% endif %}"
+                     onmouseover="{% if not f.locked %}this.style.transform='translateY(-4px)'; this.style.boxShadow='var(--shadow-md)'{% endif %}" 
+                     onmouseout="{% if not f.locked %}this.style.transform=''; this.style.boxShadow=''{% endif %}">
+                    {% if not f.locked %}
+                    {% if user.is_admin or user.username == 'tassem' %}
+                    <input type="checkbox" class="file-check" value="file-{{ f.id }}" onclick="event.stopPropagation(); toggleBatchBtn()" style="position:absolute; top:8px; left:8px; width:16px; height:16px; cursor:pointer; z-index:10;">
+                    {% endif %}
+                    {% if user.is_admin or user.username == 'tassem' or user.role == '高层领导' or f.uploader_id == user.id %}
+                    <button onclick="event.stopPropagation(); deleteFile({{ f.id }})" style="position:absolute; top:6px; right:6px; background:none; border:none; color:#ff3b30; cursor:pointer; font-size:16px; opacity:0.5; padding:2px; z-index:10;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">×</button>
+                    {% endif %}
+                    <div onclick="{% if not f.locked %}location.href='/file/preview/{{ f.id }}'{% endif %}">
+                    {% endif %}
+                    {% if f.locked %}<div class="lock-icon">🔒</div>{% endif %}
+                    <div style="font-size:48px; margin-bottom:8px;">
+                        {% if f.locked %}🔒
+                        {% elif f.file_type == 'image' %}🖼️
+                        {% elif f.file_type == 'pdf' %}📕
+                        {% elif f.file_type == 'office' %}📘
+                        {% else %}📄{% endif %}
+                    </div>
+                    <div style="font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ f.filename }}</div>
+                    <div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">{{ format_size(f.file_size) }}</div>
+                    {% if f.security_level != '普通' %}
+                    <div style="margin-top:4px;"><span class="badge {% if f.security_level in ['秘密','机密'] %}badge-secret{% elif f.security_level == '重要' %}badge-warning{% else %}badge-info{% endif %}" style="font-size:9px; padding:1px 6px;">{{ f.security_level }}</span></div>
+                    {% endif %}
+                    {% if not f.locked %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">📂</div>
+                <p>此目录暂无文件</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script>
+function toggleAllowedUsers(prefix, val) {
+    const div = document.getElementById(prefix + 'AllowedUsers');
+    if (val === '机密') {
+        div.style.display = 'block';
+    } else {
+        div.style.display = 'none';
+        div.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+    }
+}
+function deleteFile(id) {
+    if(!confirm('确定删除该文件？')) return;
+    fetch('/file/delete/' + id, {method:'POST'}).then(r=>r.json()).then(d=>{
+        if(d.code===0) { location.reload(); }
+        else { alert(d.msg || '删除失败'); }
+    });
+}
+function deleteFolder(id) {
+    if(!confirm('确定删除该文件夹？')) return;
+    fetch('/folder/delete/' + id, {method:'POST'}).then(r=>r.json()).then(d=>{
+        if(d.code===0) { location.reload(); }
+        else { alert(d.msg || '删除失败'); }
+    });
+}
+function toggleBatchBtn() {
+    const checked = document.querySelectorAll('.file-check:checked').length;
+    document.getElementById('batchDeleteBtn').style.display = checked > 0 ? 'inline-block' : 'none';
+}
+function batchDelete() {
+    const checks = document.querySelectorAll('.file-check:checked');
+    if(checks.length === 0) return;
+    if(!confirm('确定批量删除选中的' + checks.length + '个文件/文件夹？')) return;
+    const fileIds = [];
+    checks.forEach(cb => {
+        const [type, id] = cb.value.split('-');
+        if(type === 'file') fileIds.push(parseInt(id));
+    });
+    if(fileIds.length > 0) {
+        fetch('/api/files/batch_delete', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({file_ids: fileIds})
+        }).then(r=>r.json()).then(d=>{
+            if(d.code===0) { location.reload(); }
+            else { alert(d.msg || '删除失败'); }
+        });
+    } else {
+        location.reload();
+    }
+}
+</script>
+{% endblock %}

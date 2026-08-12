@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="register.page_title">注册 - GRC-OA 智能办公平台</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#0071e3">
+    <link rel="apple-touch-icon" href="/static/icons/icon-152x152.png">
+    <link rel="icon" type="image/png" href="/static/icons/favicon.png?v=20260811">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+            background: #f5f7fa;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(0,113,227,0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(191,90,242,0.08) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(90,200,250,0.05) 0%, transparent 60%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .login-box {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 24px 80px rgba(0,0,0,0.08);
+            animation: slideUp 0.5s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .logo { text-align: center; margin-bottom: 32px; }
+        .logo img { width: 64px; height: 64px; border-radius: 16px; margin-bottom: 12px; box-shadow: 0 8px 24px rgba(0,113,227,0.2); }
+        .logo h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #0071e3, #5ac8fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo p { color: #86868b; font-size: 14px; margin-top: 4px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 8px; color: #1d1d1f; }
+        .form-control { width: 100%; padding: 13px 16px; border: 1px solid #e8e8ed; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.3s; font-family: inherit; }
+        .form-control:focus { border-color: #0071e3; box-shadow: 0 0 0 4px rgba(0,113,227,0.1); }
+        .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #0071e3, #5ac8fa); color: white; font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,113,227,0.3); }
+        .btn:active { transform: translateY(0); }
+        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 14px; }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+        .links { text-align: center; margin-top: 20px; font-size: 14px; }
+        .links a { color: #0071e3; text-decoration: none; }
+        .links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <div class="logo">
+            <img src="/static/icons/icon-72x72.png">
+            <h1 data-i18n="register.title">注册账号</h1>
+            <p data-i18n="register.subtitle">加入 GRC-OA 智能办公平台</p>
+        </div>
+        {% if msg %}<div class="alert alert-success">{{ msg }}</div>{% endif %}
+        {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+        <form method="post">
+            <div class="form-group">
+                <label data-i18n="register.username">用户名</label>
+                <input type="text" name="username" class="form-control" data-i18n-placeholder="register.username_placeholder" placeholder="设置用户名" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="register.password">密码</label>
+                <input type="password" name="password" class="form-control" data-i18n-placeholder="register.password_placeholder" placeholder="设置密码" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="register.confirm_password">确认密码</label>
+                <input type="password" name="confirm_password" class="form-control" data-i18n-placeholder="register.confirm_password_placeholder" placeholder="再次输入密码" required>
+            </div>
+            <button type="submit" class="btn" data-i18n="register.register_btn">注 册</button>
+        </form>
+        <div class="links">
+            已有账号？<a href="/login">立即登录</a>
+        </div>
+    </div>
+</body>
+</html>

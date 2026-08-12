@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.group-menu-popup {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    padding: 6px;
+    z-index: 1000;
+    min-width: 130px;
+    display: none;
+}
+.group-menu-popup.show { display: block; }
+.group-menu-item {
+    padding: 10px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+}
+.group-menu-item:hover { background: var(--bg-secondary); }
+.group-menu-item.danger { color: #ff3b30; }
+</style>
+<div style="display:grid; grid-template-columns: 280px 1fr; gap:20px;">
+    <!-- 左侧我的群聊 -->
+    <div class="card" style="height:fit-content;">
+        <div class="card-title">
+            <span data-i18n="staff.groups">💬 我的群聊</span>
+            <button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="showCreateGroup()" data-i18n="staff.new_group">+ 建群</button>
+        </div>
+        <div style="max-height:400px; overflow-y:auto;">
+            {% for g in groups %}
+            <div style="display:flex; align-items:center; gap:4px; padding:8px; border-radius:10px; transition:var(--transition); position:relative;" class="group-chat-item" onmouseover="this.style.background='var(--bg-hover)'; this.querySelector('.group-menu-btn').style.opacity='1'; {% if g.owner_id == user.id %}this.querySelector('.group-setting-btn').style.opacity='1';{% endif %}" onmouseout="this.style.background=''; this.querySelector('.group-menu-btn').style.opacity='0'; {% if g.owner_id == user.id %}this.querySelector('.group-setting-btn').style.opacity='0';{% endif %}">
+                <a href="/group/{{ g.id }}" style="display:flex; align-items:center; gap:10px; flex:1; min-width:0; text-decoration:none; color:var(--text);">
+                    <div style="width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg, #0071e3, #5ac8fa); color:white; display:flex; align-items:center; justify-content:center; font-weight:600; position:relative; flex-shrink:0;">
+                        👥
+                        {% if g.unread_count and g.unread_count > 0 %}
+                        <span style="position:absolute; top:-2px; right:-2px; background:var(--danger); color:white; font-size:10px; min-width:16px; height:16px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:600; padding:0 4px;">{{ g.unread_count if g.unread_count <= 99 else '99+' }}</span>
+                        {% endif %}
+                        {% if g.is_pinned %}
+                        <span style="position:absolute; bottom:-2px; left:-2px; font-size:10px;">📌</span>
+                        {% endif %}
+                    </div>
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:500; font-size:14px; display:flex; align-items:center; gap:4px;">
+                            {{ g.name }}
+                            {% if g.owner_id == user.id %}<span style="font-size:10px; background:#ff9500; color:white; padding:1px 5px; border-radius:4px;" data-i18n="staff.group_owner">群主</span>{% endif %}
+                        </div>
+                        <div style="font-size:12px; color:var(--text-secondary);">{{ g.member_count }}<span data-i18n="staff.people">人</span> · {{ g.last_msg[:20] if g.last_msg else '' }}<span data-i18n="chat.no_msg">暂无消息</span></div>
+                    </div>
+                </a>
+                <div class="group-menu-btn" style="opacity:0; transition:opacity 0.2s; cursor:pointer; padding:4px 8px; border-radius:6px; position:relative;" onclick="event.preventDefault(); event.stopPropagation(); toggleGroupMenu(this, {{ g.id }}, {{ 1 if g.is_pinned else 0 }})">
+                    <span style="font-size:16px; color:var(--text-secondary);">⋯</span>
+                </div>
+                {% if g.owner_id == user.id %}
+                <div class="group-setting-btn" style="opacity:0; transition:opacity 0.2s; cursor:pointer; padding:6px; border-radius:6px;" onclick="showGroupSettings({{ g.id }}, '{{ g.name }}')">
+                    <span style="font-size:16px; color:var(--text-secondary);">⚙️</span>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div style="text-align:center; padding:30px 10px; color:var(--text-secondary); font-size:13px;" data-i18n="staff.no_groups">
+                暂无群聊，点击右上角建群
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 右侧通讯录 -->
+    <div class="card">
+        <div class="card-title">
+            <span data-i18n="staff.title">🏢 组织通讯录</span>
+            <div style="margin-left:auto; display:flex; gap:8px;">
+                <button class="btn btn-sm btn-secondary" id="btnByRole" onclick="switchView('role')" style="background:var(--primary); color:white;" data-i18n="staff.by_role">按职位</button>
+                <button class="btn btn-sm btn-secondary" id="btnByDept" onclick="switchView('dept')" data-i18n="staff.by_dept">按部门</button>
+            </div>
+        </div>
+
+        <!-- 按职位视图 -->
+        <div id="viewByRole">
+            {% for role, users in staff_groups.items() %}
+            <div style="margin-bottom:24px;">
+                <div style="font-size:13px; font-weight:600; color:var(--text-secondary); padding:8px 0; border-bottom:2px solid var(--primary); margin-bottom:12px;">
+                    {{ role }}
+                    <span style="font-weight:400; margin-left:8px;">({{ users|length }}人)</span>
+                </div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:12px;">
+                    {% for u in users %}
+                    <a href="/chat/{{ u.id }}" style="display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; background:var(--bg); text-decoration:none; color:var(--text); transition:var(--transition); border:1px solid var(--border);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.08)'" onmouseout="this.style.transform=''; this.style.boxShadow=''">
+                        {% if u.avatar %}
+                        <img src="/avatar/{{ u.avatar }}" style="width:42px; height:42px; border-radius:50%; object-fit:cover;">
+                        {% else %}
+                        <div style="width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg, #667eea, #764ba2); color:white; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:16px;">
+                            {{ u.username[0] }}
+                        </div>
+                        {% endif %}
+                        <div style="flex:1; min-width:0;">
+                            <div style="font-weight:500; font-size:14px; display:flex; align-items:center; gap:6px;">
+                                {{ u.real_name or u.username }}
+                                {% if u.role == '超级管理员' %}
+                                <span style="font-size:10px; background:#ff6b6b; color:white; padding:1px 6px; border-radius:4px;">超管</span>
+                                {% elif u.is_admin == 1 %}
+                                <span style="font-size:10px; background:#0071e3; color:white; padding:1px 6px; border-radius:4px;">管理员</span>
+                                {% endif %}
+                            </div>
+                            <div style="font-size:12px; color:var(--text-secondary); display:flex; align-items:center; gap:4px;">
+                                <span style="width:6px; height:6px; border-radius:50%; background:{% if is_user_online(u.last_active) %}#34c759{% else %}#c7c7cc{% endif %}; display:inline-block;"></span>
+                                {{ u.role }}
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 按部门视图 -->
+        <div id="viewByDept" style="display:none;">
+            {% for dept_name, users in dept_groups.items() %}
+            <div style="margin-bottom:24px;">
+                <div style="font-size:13px; font-weight:600; color:var(--text-secondary); padding:8px 0; border-bottom:2px solid #34c759; margin-bottom:12px;">
+                    📁 {{ dept_name }}
+                    <span style="font-weight:400; margin-left:8px;">({{ users|length }}人)</span>
+                </div>
+                <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:12px;">
+                    {% for u in users %}
+                    <a href="/chat/{{ u.id }}" style="display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; background:var(--bg); text-decoration:none; color:var(--text); transition:var(--transition); border:1px solid var(--border);" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.08)'" onmouseout="this.style.transform=''; this.style.boxShadow=''">
+                        {% if u.avatar %}
+                        <img src="/avatar/{{ u.avatar }}" style="width:42px; height:42px; border-radius:50%; object-fit:cover;">
+                        {% else %}
+                        <div style="width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg, #667eea, #764ba2); color:white; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:16px;">
+                            {{ u.username[0] }}
+                        </div>
+                        {% endif %}
+                        <div style="flex:1; min-width:0;">
+                            <div style="font-weight:500; font-size:14px; display:flex; align-items:center; gap:6px;">
+                                {{ u.real_name or u.username }}
+                                {% if u.role == '超级管理员' %}
+                                <span style="font-size:10px; background:#ff6b6b; color:white; padding:1px 6px; border-radius:4px;">超管</span>
+                                {% elif u.is_admin == 1 %}
+                                <span style="font-size:10px; background:#0071e3; color:white; padding:1px 6px; border-radius:4px;">管理员</span>
+                                {% endif %}
+                            </div>
+                            <div style="font-size:12px; color:var(--text-secondary); display:flex; align-items:center; gap:4px;">
+                                <span style="width:6px; height:6px; border-radius:50%; background:{% if is_user_online(u.last_active) %}#34c759{% else %}#c7c7cc{% endif %}; display:inline-block;"></span>
+                                {{ u.role }}
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 建群弹窗 -->
+<div class="modal-overlay" id="createGroupModal" onclick="if(event.target===this) hideCreateGroup()">
+    <div class="modal-content" style="max-width:480px;">
+        <h3 style="margin-bottom:16px;" data-i18n="modal.create_group">创建群聊</h3>
+        <div class="form-group">
+            <label data-i18n="modal.group_name">群名称</label>
+            <input type="text" id="groupName" class="form-control" data-i18n-placeholder="modal.group_name_placeholder" placeholder="输入群名称">
+        </div>
+        <div class="form-group">
+            <label data-i18n="modal.select_members">选择成员（可多选）</label>
+            <div id="memberSelect" style="max-height:200px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:8px;">
+                {% for role, users in staff_groups.items() %}
+                    {% for u in users %}
+                    {% if u.id != user.id %}
+                    <label style="display:flex; align-items:center; gap:8px; padding:6px; cursor:pointer; border-radius:6px;" onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background=''">
+                        <input type="checkbox" value="{{ u.id }}" class="member-check">
+                        <span>{{ u.real_name or u.username }}</span>
+                        <span style="font-size:12px; color:var(--text-secondary); margin-left:auto;">{{ u.role }}</span>
+                    </label>
+                    {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+            <button class="btn btn-secondary" onclick="hideCreateGroup()" data-i18n="common.cancel">取消</button>
+            <button class="btn btn-primary" onclick="createGroup()" data-i18n="common.create">创建</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchView(type) {
+    document.getElementById('viewByRole').style.display = type === 'role' ? 'block' : 'none';
+    document.getElementById('viewByDept').style.display = type === 'dept' ? 'block' : 'none';
+    document.getElementById('btnByRole').style.background = type === 'role' ? 'var(--primary)' : '';
+    document.getElementById('btnByRole').style.color = type === 'role' ? 'white' : '';
+    document.getElementById('btnByDept').style.background = type === 'dept' ? 'var(--primary)' : '';
+    document.getElementById('btnByDept').style.color = type === 'dept' ? 'white' : '';
+}
+function showCreateGroup() { document.getElementById('createGroupModal').classList.add('show'); }
+function hideCreateGroup() { document.getElementById('createGroupModal').classList.remove('show'); }
+function createGroup() {
+    const name = document.getElementById('groupName').value.trim();
+    if(!name) { alert(t('modal.enter_group_name')); return; }
+    const members = [];
+    document.querySelectorAll('.member-check:checked').forEach(cb => members.push(parseInt(cb.value)));
+    if(members.length === 0) { alert(t('modal.select_at_least_one')); return; }
+    fetch('/group/create', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, member_ids: members})
+    }).then(r=>r.json()).then(d=>{
+        if(d.code === 0) {
+            window.location.href = '/group/' + d.group_id;
+        } else {
+            alert(d.msg || t('common.create_failed'));
+        }
+    });
+}
+</script>
+<!-- 群设置弹窗 -->
+<div class="modal-overlay" id="groupSettingsModal" onclick="if(event.target===this) hideGroupSettings()">
+    <div class="modal-content" style="max-width:400px;">
+        <h3 style="margin-bottom:16px;"><span data-i18n="modal.group_settings">群设置</span> - <span id="settingsGroupName"></span></h3>
+        <div style="margin-bottom:16px;">
+            <label style="font-size:13px; font-weight:600; margin-bottom:8px; display:block;" data-i18n="modal.transfer_owner">转让群主</label>
+            <select id="newOwnerSelect" class="form-control" style="margin-bottom:8px;">
+                <option value="" data-i18n="modal.select_new_owner">选择新群主</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="transferOwner()" data-i18n="modal.transfer_owner">转让群主</button>
+        </div>
+        <div style="border-top:1px solid var(--border); padding-top:16px;">
+            <button class="btn btn-danger" onclick="dissolveGroup()" style="width:100%;" data-i18n="modal.dissolve_group">解散群聊</button>
+        </div>
+        <div style="margin-top:16px; text-align:right;">
+            <button class="btn btn-secondary" onclick="hideGroupSettings()" data-i18n="common.close">关闭</button>
+        </div>
+    </div>
+</div>
+<script>
+let currentGroupId = null;
+function showGroupSettings(groupId, groupName) {
+    currentGroupId = groupId;
+    document.getElementById('settingsGroupName').textContent = groupName;
+    fetch('/group/' + groupId + '/members')
+        .then(r => r.json())
+        .then(d => {
+            const sel = document.getElementById('newOwnerSelect');
+            sel.innerHTML = '<option value="">' + t('modal.select_new_owner') + '</option>';
+            d.members.forEach(m => {
+                sel.innerHTML += '<option value="' + m.id + '">' + (m.real_name || m.username) + '</option>';
+            });
+        });
+    document.getElementById('groupSettingsModal').classList.add('show');
+}
+function hideGroupSettings() {
+    document.getElementById('groupSettingsModal').classList.remove('show');
+}
+function transferOwner() {
+    const newOwnerId = document.getElementById('newOwnerSelect').value;
+    if(!newOwnerId) { alert(t('modal.select_new_owner_prompt')); return; }
+    if(!confirm(t('modal.confirm_transfer'))) return;
+    const form = new FormData();
+    form.append('new_owner_id', newOwnerId);
+    fetch('/api/group/' + currentGroupId + '/transfer', {method: 'POST', body: form})
+        .then(r => r.json())
+        .then(d => {
+            alert(d.msg);
+            if(d.code === 0) location.reload();
+        });
+}
+function dissolveGroup() {
+    if(!confirm(t('modal.confirm_dissolve'))) return;
+    fetch('/api/group/' + currentGroupId + '/dissolve', {method: 'POST'})
+        .then(r => r.json())
+        .then(d => {
+            alert(d.msg);
+            if(d.code === 0) location.reload();
+        });
+}
+
+function toggleGroupMenu(btn, groupId, isPinned) {
+    closeAllGroupMenus();
+    const popup = document.createElement('div');
+    popup.className = 'group-menu-popup show';
+    popup.innerHTML = `
+        <div class="group-menu-item" onclick="pinGroup(${groupId}, ${isPinned})">
+            <span>${isPinned ? '📌' : '📍'}</span><span>${isPinned ? t('chat.unpin') : t('chat.pin')}</span>
+        </div>
+        <div class="group-menu-item danger" onclick="deleteGroupChat(${groupId})">
+            <span>🗑️</span><span>${t('chat.delete')}</span>
+        </div>
+    `;
+    btn.appendChild(popup);
+    setTimeout(() => {
+        document.addEventListener('click', closeAllGroupMenus, {once: true});
+    }, 0);
+}
+function closeAllGroupMenus() {
+    document.querySelectorAll('.group-menu-popup').forEach(p => p.remove());
+}
+function pinGroup(groupId, isPinned) {
+    closeAllGroupMenus();
+    const form = new FormData();
+    form.append('action', isPinned ? 'unpin' : 'pin');
+    fetch('/api/group/pin/' + groupId, {method: 'POST', body: form})
+        .then(r => r.json())
+        .then(d => { 
+            if(d.code === 0) {
+                location.reload();
+            } else {
+                alert(d.msg || t('common.retry'));
+            }
+        })
+        .catch(e => {
+            alert(t('common.retry_later'));
+        });
+}
+function deleteGroupChat(groupId) {
+    closeAllGroupMenus();
+    if(!confirm(t('modal.confirm_delete_group'))) return;
+    fetch('/api/group/delete/' + groupId, {method: 'POST'})
+        .then(r => r.json())
+        .then(d => { 
+            if(d.code === 0) {
+                location.reload();
+            } else {
+                alert(d.msg || t('common.delete_failed'));
+            }
+        })
+        .catch(e => {
+            alert(t('common.retry_later'));
+        });
+}
+</script>
+{% endblock %}

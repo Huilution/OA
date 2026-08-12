@@ -1,0 +1,22 @@
+# Python缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 备份文件
+*.bak
+*.backup
+
+# Windows脚本（本地用，不上传）
+*.bat
+
+# 环境、密钥、数据库、上传文件
+*.env
+*.db
+*.sqlite
+uploads/
+
+# IDE配置
+.idea/
+.vscode/

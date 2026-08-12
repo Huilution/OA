@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .preview-container {
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+    .preview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding: 20px 24px;
+        background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(248,249,251,0.9));
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 16px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .preview-title h3 {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0;
+        color: #1d1d1f;
+    }
+    .preview-title p {
+        font-size: 13px;
+        color: #86868b;
+        margin-top: 4px;
+    }
+    .preview-actions {
+        display: flex;
+        gap: 10px;
+    }
+    .preview-content {
+        min-height: 400px;
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+    }
+    .preview-image { 
+        max-width: 100%; 
+        border-radius: 12px; 
+        box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        display: block;
+        margin: 0 auto;
+    }
+    .preview-text {
+        white-space: pre-wrap;
+        font-family: 'SF Mono', Menlo, Monaco, 'Courier New', monospace;
+        font-size: 13px;
+        line-height: 1.7;
+        color: #1d1d1f;
+        max-height: 600px;
+        overflow-y: auto;
+        padding: 16px;
+        background: #f8f9fb;
+        border-radius: 10px;
+    }
+    .preview-iframe {
+        width: 100%;
+        height: 750px;
+        border: none;
+        border-radius: 12px;
+        background: #f8f9fb;
+    }
+    .preview-video {
+        width: 100%;
+        max-height: 600px;
+        border-radius: 12px;
+        background: #000;
+        display: block;
+        margin: 0 auto;
+    }
+    .preview-audio-container {
+        text-align: center;
+        padding: 40px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 16px;
+        color: white;
+    }
+    .preview-audio {
+        width: 100%;
+        max-width: 500px;
+        margin-top: 20px;
+    }
+    .preview-office-hint {
+        text-align: center;
+        padding: 14px 20px;
+        background: linear-gradient(135deg, #fff8f0, #fff3e0);
+        border-radius: 12px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        color: #ff9500;
+        border: 1px solid rgba(255,149,0,0.2);
+    }
+    .preview-unsupported {
+        text-align: center;
+        padding: 80px 20px;
+        color: #86868b;
+    }
+    .preview-unsupported .icon {
+        font-size: 72px;
+        margin-bottom: 20px;
+        opacity: 0.4;
+    }
+    .preview-unsupported .title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #1d1d1f;
+        margin-bottom: 8px;
+    }
+    .file-info-bar {
+        display: flex;
+        gap: 24px;
+        padding: 16px 24px;
+        background: #f8f9fb;
+        border-radius: 12px;
+        margin-bottom: 16px;
+        font-size: 13px;
+        flex-wrap: wrap;
+    }
+    .file-info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .file-info-label {
+        color: #86868b;
+        font-size: 11px;
+    }
+    .file-info-value {
+        color: #1d1d1f;
+        font-weight: 500;
+    }
+    .loading-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #86868b;
+    }
+    .loading-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid #e5e5ea;
+        border-top-color: #0071e3;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 16px;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        background: #f5f7fa;
+        color: #1d1d1f;
+        border-radius: 10px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        border: none;
+        cursor: pointer;
+    }
+    .btn-back:hover {
+        background: #e8eaed;
+    }
+</style>
+
+<div class="preview-container">
+    <div style="margin-bottom: 16px;">
+        <a href="javascript:history.back()" class="btn-back">
+            ← <span data-i18n="preview.back">返回</span>
+        </a>
+    </div>
+
+    <div class="preview-header">
+        <div class="preview-title">
+            <h3>
+                {% if file_info.file_type == 'image' %}🖼️
+                {% elif file_info.file_type == 'pdf' %}📕
+                {% elif file_info.file_type == 'video' %}🎬
+                {% elif file_info.file_type == 'audio' %}🎵
+                {% elif file_info.file_type == 'text' %}📝
+                {% elif file_info.file_type == 'office' %}📊
+                {% else %}📦{% endif %}
+                {{ file_info.original_name }}
+            </h3>
+            <p><span data-i18n="preview.uploader">上传者</span>：{{ file_info.uploader_name }} · <span data-i18n="preview.upload_time">上传时间</span>：{{ file_info.upload_time }}</p>
+        </div>
+        <div class="preview-actions">
+            <a href="{{ url_for('download_file', file_id=file_info.id) }}" class="btn btn-primary">
+                ⬇️ <span data-i18n="preview.download">下载文件</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="file-info-bar">
+        <div class="file-info-item">
+            <span class="file-info-label" data-i18n="preview.file_type">文件类型</span>
+            <span class="file-info-value">
+                {% if file_info.file_type == 'image' %}🖼️ <span data-i18n="preview.type_image">图片</span>
+                {% elif file_info.file_type == 'pdf' %}📕 <span data-i18n="preview.type_pdf">PDF文档</span>
+                {% elif file_info.file_type == 'video' %}🎬 <span data-i18n="preview.type_video">视频</span>
+                {% elif file_info.file_type == 'audio' %}🎵 <span data-i18n="preview.type_audio">音频</span>
+                {% elif file_info.file_type == 'text' %}📝 <span data-i18n="preview.type_text">文本文件</span>
+                {% elif file_info.file_type == 'office' %}📊 <span data-i18n="preview.type_office">Office文档</span>
+                {% else %}📦 <span data-i18n="preview.type_other">其他文件</span>{% endif %}
+            </span>
+        </div>
+        <div class="file-info-item">
+            <span class="file-info-label" data-i18n="preview.file_size">文件大小</span>
+            <span class="file-info-value">{{ format_size(file_info.file_size) }}</span>
+        </div>
+        {% if file_info.security_level and file_info.security_level != '普通' %}
+        <div class="file-info-item">
+            <span class="file-info-label" data-i18n="preview.security_level">密级</span>
+            <span class="file-info-value">{{ file_info.security_level }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="preview-content">
+        {% if file_info.file_type == 'image' %}
+        <img src="{{ url_for('get_file_raw', file_id=file_info.id) }}" class="preview-image" alt="预览" onclick="window.open(this.src)">
+        
+        {% elif file_info.file_type == 'text' %}
+        <div class="preview-text">{{ file_content }}</div>
+        
+        {% elif file_info.file_type == 'pdf' %}
+        <iframe src="{{ url_for('get_file_raw', file_id=file_info.id) }}" class="preview-iframe"></iframe>
+        
+        {% elif file_info.file_type == 'video' %}
+        <video class="preview-video" controls controlsList="nodownload">
+            <source src="{{ url_for('get_file_raw', file_id=file_info.id) }}" type="video/mp4">
+            <span data-i18n="preview.video_not_supported">您的浏览器不支持视频播放，请下载后查看。</span>
+        </video>
+        
+        {% elif file_info.file_type == 'audio' %}
+        <div class="preview-audio-container">
+            <div style="font-size: 48px; margin-bottom: 12px;">🎵</div>
+            <div style="font-size: 16px; font-weight: 600;">{{ file_info.original_name }}</div>
+            <audio class="preview-audio" controls controlsList="nodownload">
+                <source src="{{ url_for('get_file_raw', file_id=file_info.id) }}" type="audio/mpeg">
+                <span data-i18n="preview.audio_not_supported">您的浏览器不支持音频播放，请下载后查看。</span>
+            </audio>
+        </div>
+        
+        {% elif file_info.file_type == 'office' %}
+        <div class="preview-office-hint">
+            💡 <span data-i18n="preview.office_hint">正在使用本地引擎解析Office文档。如果预览效果不佳，请点击右上角下载按钮下载后查看。</span>
+        </div>
+        <div id="officePreviewContainer" style="min-height:400px; padding:20px;">
+            <div class="loading-state">
+                <div class="loading-spinner"></div>
+                <div data-i18n="preview.parsing">正在解析文档...</div>
+            </div>
+        </div>
+        
+        {% set file_ext = file_info.filename.split('.')[-1].lower() if file_info.filename else '' %}
+        {% if file_ext in ['doc', 'docx'] %}
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+        <script>
+        (function() {
+            const container = document.getElementById('officePreviewContainer');
+            fetch('/file/raw/{{ file_info.id }}')
+                .then(r => r.arrayBuffer())
+                .then(arrayBuffer => mammoth.convertToHtml({arrayBuffer: arrayBuffer}))
+                .then(result => {
+                    container.innerHTML = '<div style="max-width:800px; margin:0 auto; line-height:1.8; color:#1d1d1f;">' + result.value + '</div>';
+                })
+                .catch(err => {
+                    container.innerHTML = '<div class="preview-unsupported"><div class="icon">📄</div><div class="title">文档解析失败</div><p>该文档可能格式较复杂，请下载后使用Word打开</p></div>';
+                });
+        })();
+        </script>
+        {% elif file_ext in ['xls', 'xlsx', 'csv'] %}
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+        <script>
+        (function() {
+            const container = document.getElementById('officePreviewContainer');
+            fetch('/file/raw/{{ file_info.id }}')
+                .then(r => r.arrayBuffer())
+                .then(arrayBuffer => {
+                    const data = new Uint8Array(arrayBuffer);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    let html = '<div style="overflow-x:auto;">';
+                    workbook.SheetNames.forEach(sheetName => {
+                        const sheet = workbook.Sheets[sheetName];
+                        const htmlTable = XLSX.utils.sheet_to_html(sheet, {header:'', footer:''});
+                        html += '<h4 style="margin:16px 0 8px; color:#1d1d1f;">📊 ' + sheetName + '</h4>';
+                        html += '<div style="overflow-x:auto;">' + htmlTable + '</div>';
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                    // 美化表格
+                    container.querySelectorAll('table').forEach(table => {
+                        table.style.borderCollapse = 'collapse';
+                        table.style.width = '100%';
+                        table.style.fontSize = '13px';
+                        table.querySelectorAll('td, th').forEach(cell => {
+                            cell.style.border = '1px solid #e5e5ea';
+                            cell.style.padding = '8px 12px';
+                            cell.style.textAlign = 'left';
+                        });
+                        table.querySelectorAll('tr:first-child td, tr:first-child th').forEach(cell => {
+                            cell.style.background = '#f8f9fb';
+                            cell.style.fontWeight = '600';
+                        });
+                    });
+                })
+                .catch(err => {
+                    container.innerHTML = '<div class="preview-unsupported"><div class="icon">📊</div><div class="title">表格解析失败</div><p>请下载后使用Excel打开</p></div>';
+                });
+        })();
+        </script>
+        {% elif file_ext in ['ppt', 'pptx'] %}
+        <script>
+        (function() {
+            const container = document.getElementById('officePreviewContainer');
+            container.innerHTML = '<div class="preview-unsupported"><div class="icon">📽️</div><div class="title">PPT演示文稿</div><p>PPT文件在线预览暂不支持，请点击右上角下载按钮下载后查看</p></div>';
+        })();
+        </script>
+        {% else %}
+        <script>
+        (function() {
+            const container = document.getElementById('officePreviewContainer');
+            container.innerHTML = '<div class="preview-unsupported"><div class="icon">📄</div><div class="title">该Office格式暂不支持预览</div><p>请点击右上角下载按钮下载后查看</p></div>';
+        })();
+        </script>
+        {% endif %}
+        
+        {% else %}
+        <div class="preview-unsupported">
+            <div class="icon">📦</div>
+            <div class="title">该文件类型暂不支持在线预览</div>
+            <p>请点击右上角下载按钮下载后查看</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

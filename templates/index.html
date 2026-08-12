@@ -1,0 +1,1086 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+/* 首页苹果生态极简风格 */
+.home-container {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 24px;
+    animation: pageFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes pageFadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 欢迎卡片 - 渐变玻璃质感 */
+.welcome-card {
+    position: relative;
+    background: linear-gradient(135deg, #0071e3 0%, #5ac8fa 50%, #64d2ff 100%);
+    border-radius: 24px;
+    padding: 32px;
+    color: white;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 40px rgba(0, 113, 227, 0.25);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.welcome-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 50px rgba(0, 113, 227, 0.35);
+}
+.welcome-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: floatOrb 8s ease-in-out infinite;
+}
+@keyframes floatOrb {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-20px, 20px); }
+}
+.welcome-content {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 24px;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+}
+.welcome-text h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+}
+.welcome-text p {
+    opacity: 0.92;
+    font-size: 15px;
+    line-height: 1.7;
+    margin: 0;
+}
+.checkin-panel {
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 18px;
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,0.25);
+}
+.checkin-title {
+    text-align: center;
+    margin-bottom: 14px;
+}
+.checkin-title .main {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+.checkin-title .sub {
+    font-size: 12px;
+    opacity: 0.8;
+}
+.checkin-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.checkin-btn {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.checkin-btn.primary {
+    background: white;
+    color: #0071e3;
+}
+.checkin-btn.secondary {
+    background: rgba(255,255,255,0.25);
+    color: white;
+}
+.checkin-btn:hover {
+    transform: scale(1.04);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+}
+.checkin-btn:active {
+    transform: scale(0.98);
+}
+.checkin-time {
+    font-size: 11px;
+    opacity: 0.85;
+    text-align: center;
+}
+
+/* 通用卡片 - 苹果风格 */
+.apple-card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(0,0,0,0.05);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.apple-card:hover {
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+    transform: translateY(-1px);
+}
+.card-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 18px;
+}
+.card-header h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.3px;
+}
+.card-header .meta {
+    margin-left: auto;
+    font-size: 12px;
+    color: #86868b;
+}
+.card-header .link {
+    margin-left: auto;
+    font-size: 13px;
+    color: #0071e3;
+    text-decoration: none;
+    font-weight: 500;
+    transition: opacity 0.2s;
+}
+.card-header .link:hover {
+    opacity: 0.7;
+}
+
+/* 打卡排行 */
+.rank-list {
+    max-height: 180px;
+    overflow-y: auto;
+}
+.rank-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 8px;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+}
+.rank-item:hover {
+    background: rgba(0,0,0,0.03);
+}
+.rank-num {
+    width: 28px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 15px;
+}
+.rank-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+.rank-avatar-fallback {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0071e3, #5ac8fa);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+.rank-info {
+    flex: 1;
+    min-width: 0;
+}
+.rank-name {
+    font-size: 14px;
+    font-weight: 500;
+}
+.rank-time {
+    font-size: 11px;
+    color: #86868b;
+    margin-top: 2px;
+}
+.rank-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 8px;
+}
+.rank-status.working {
+    background: #e8f2ff;
+    color: #0071e3;
+}
+.rank-status.off {
+    background: #e8f9ed;
+    color: #34c759;
+}
+
+/* 公告列表 */
+.announcement-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+.announcement-item {
+    padding: 14px 12px;
+    border-radius: 12px;
+    margin-bottom: 4px;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+}
+.announcement-item:hover {
+    background: rgba(0, 113, 227, 0.05);
+    transform: translateX(4px);
+}
+.announcement-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.announcement-title {
+    font-weight: 600;
+    font-size: 14px;
+    flex: 1;
+}
+.announcement-time {
+    font-size: 12px;
+    color: #86868b;
+}
+.announcement-content {
+    font-size: 13px;
+    color: #6e6e73;
+    line-height: 1.6;
+    padding-left: 4px;
+}
+
+/* 待办列表 */
+.task-list {
+    max-height: 340px;
+    overflow-y: auto;
+}
+.task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 10px;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+}
+.task-item:hover {
+    background: rgba(0,0,0,0.03);
+}
+.task-checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    margin-top: 2px;
+    accent-color: #0071e3;
+}
+.task-content {
+    flex: 1;
+    min-width: 0;
+}
+.task-title {
+    font-size: 14px;
+    margin-bottom: 6px;
+    transition: all 0.2s;
+}
+.task-title.done {
+    text-decoration: line-through;
+    color: #86868b;
+}
+.task-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.task-status-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+.task-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+.task-select {
+    font-size: 11px;
+    padding: 4px 6px;
+    border: 1px solid #e5e5ea;
+    border-radius: 8px;
+    background: white;
+    color: #86868b;
+    cursor: pointer;
+}
+.task-delete {
+    background: none;
+    border: none;
+    color: #ff3b30;
+    cursor: pointer;
+    font-size: 18px;
+    opacity: 0.5;
+    padding: 0 4px;
+    transition: opacity 0.2s;
+}
+.task-delete:hover {
+    opacity: 1;
+}
+
+/* 动态列表 */
+.feed-list {
+    max-height: 420px;
+    overflow-y: auto;
+}
+.feed-item {
+    padding: 16px 12px;
+    border-radius: 12px;
+    margin-bottom: 4px;
+    transition: all 0.2s ease;
+}
+.feed-item:hover {
+    background: rgba(0,0,0,0.02);
+}
+.feed-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.feed-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+.feed-avatar-fallback {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff9500, #ff3b30);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.feed-user {
+    flex: 1;
+}
+.feed-username {
+    font-weight: 600;
+    font-size: 14px;
+}
+.feed-time {
+    font-size: 11px;
+    color: #86868b;
+    margin-top: 2px;
+}
+.feed-content {
+    font-size: 14px;
+    line-height: 1.7;
+    padding-left: 50px;
+    margin-bottom: 10px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.feed-images {
+    padding-left: 50px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.feed-images img {
+    width: 84px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.feed-images img:hover {
+    transform: scale(1.05);
+}
+.feed-stats {
+    padding-left: 50px;
+    display: flex;
+    gap: 20px;
+    font-size: 12px;
+    color: #86868b;
+}
+
+/* 侧边栏 - 最近消息 */
+.sidebar-card {
+    position: sticky;
+    top: 24px;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 20px;
+    padding: 24px;
+    border: 1px solid rgba(0,0,0,0.05);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+}
+.chat-list {
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+}
+.chat-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 8px;
+    border-radius: 12px;
+    position: relative;
+    transition: all 0.2s ease;
+}
+.chat-item:hover {
+    background: rgba(0,0,0,0.03);
+}
+.chat-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+.chat-avatar-fallback {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0071e3, #5ac8fa);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 17px;
+    flex-shrink: 0;
+}
+.chat-info {
+    flex: 1;
+    min-width: 0;
+}
+.chat-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+.chat-name {
+    font-weight: 600;
+    font-size: 14px;
+}
+.chat-unread {
+    background: #ff3b30;
+    color: white;
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    margin-left: auto;
+    font-weight: 600;
+}
+.chat-preview {
+    font-size: 12px;
+    color: #86868b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.chat-time {
+    font-size: 10px;
+    color: #86868b;
+    white-space: nowrap;
+}
+.chat-menu-btn {
+    opacity: 0;
+    transition: opacity 0.2s;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    position: relative;
+}
+.chat-item:hover .chat-menu-btn {
+    opacity: 1;
+}
+
+/* 空状态 */
+.empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: #86868b;
+}
+.empty-state .icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+}
+.empty-state p {
+    font-size: 14px;
+    margin: 0;
+}
+
+/* 新建按钮 */
+.btn-primary-sm {
+    padding: 8px 16px;
+    background: #0071e3;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.btn-primary-sm:hover {
+    background: #0077ed;
+    transform: scale(1.02);
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+    width: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.15);
+    border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(0,0,0,0.25);
+}
+
+/* 响应式 */
+@media (max-width: 1024px) {
+    .home-container {
+        grid-template-columns: 1fr;
+    }
+    .sidebar-card {
+        position: static;
+    }
+}
+@media (max-width: 768px) {
+    .welcome-content {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+    .welcome-text {
+        text-align: center;
+    }
+    .welcome-text h2 {
+        font-size: 22px;
+    }
+}
+</style>
+
+<div class="home-container">
+    <div>
+        <!-- 欢迎卡片 + 打卡 -->
+        <div class="welcome-card">
+            <div class="welcome-content">
+                <div class="welcome-text">
+                    <h2><span data-i18n="home.welcome">👋 你好</span>，{{ user.real_name or user.username }}</h2>
+                    <p id="welcomeText">{{ welcome_text }}</p>
+                </div>
+                <div class="checkin-panel">
+                    <div class="checkin-title">
+                        <div class="main" data-i18n="home.today_checkin">今日打卡</div>
+                        <div class="sub"><span data-i18n="home.month_count">本月已打卡</span> {{ my_month_count }} 天</div>
+                    </div>
+                    <div class="checkin-buttons">
+                        <button id="checkInBtn" onclick="doCheckIn('in')" class="checkin-btn primary">
+                            {% if my_checkin and my_checkin.check_in_time %}
+                            <span data-i18n="home.checked_in">✓ 已打卡</span>
+                            {% else %}
+                            <span data-i18n="home.checkin_in">🕐 上班打卡</span>
+                            {% endif %}
+                        </button>
+                        <button id="checkOutBtn" onclick="doCheckIn('out')" class="checkin-btn secondary">
+                            {% if my_checkin and my_checkin.check_out_time %}
+                            <span data-i18n="home.checked_in">✓ 已打卡</span>
+                            {% else %}
+                            <span data-i18n="home.checkin_out">🏃 下班打卡</span>
+                            {% endif %}
+                        </button>
+                    </div>
+                    {% if my_checkin %}
+                    <div class="checkin-time">
+                        {% if my_checkin.check_in_time %}上班: {{ my_checkin.check_in_time[11:16] }}{% endif %}
+                        {% if my_checkin.check_out_time %} · 下班: {{ my_checkin.check_out_time[11:16] }}{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- 今日打卡排行 -->
+        <div class="apple-card">
+            <div class="card-header">
+                <h3 data-i18n="home.checkin_rank">🏆 今日打卡排行</h3>
+                <span class="meta">共 {{ today_checkins|length }} <span data-i18n="home.people_checked">人已打卡</span></span>
+            </div>
+            <div class="rank-list" id="checkinList">
+                {% if today_checkins %}
+                {% for c in today_checkins %}
+                <div class="rank-item">
+                    <div class="rank-num" style="color:{% if loop.index <= 3 %}#ff9500{% else %}#8e8e93{% endif %};">
+                        {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{% endif %}
+                    </div>
+                    {% if c.avatar %}
+                    <img src="/avatar/{{ c.avatar }}" class="rank-avatar">
+                    {% else %}
+                    <div class="rank-avatar-fallback">{{ c.username[0] }}</div>
+                    {% endif %}
+                    <div class="rank-info">
+                        <div class="rank-name">{{ c.real_name or c.username }}</div>
+                        <div class="rank-time">
+                            上班 {{ c.check_in_time[11:16] if c.check_in_time else '--' }}
+                            {% if c.check_out_time %} · 下班 {{ c.check_out_time[11:16] }}{% endif %}
+                        </div>
+                    </div>
+                    {% if c.check_out_time %}
+                    <span class="rank-status off" data-i18n="home.off_work">已下班</span>
+                    {% else %}
+                    <span class="rank-status working" data-i18n="home.working">工作中</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state"><div class="icon">⏰</div><p data-i18n="home.no_checkin">今天还没有人打卡</p></div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 系统公告 -->
+        <div class="apple-card">
+            <div class="card-header">
+                <h3 data-i18n="home.announcements">📢 系统公告</h3>
+                <a href="/notifications" class="link" data-i18n="home.view_all">查看全部 →</a>
+            </div>
+            <div class="announcement-list">
+                {% if notifications %}
+                {% for n in notifications %}
+                <div class="announcement-item">
+                    <div class="announcement-meta">
+                        {% if n.priority == '置顶' %}
+                        <span class="badge badge-danger" data-i18n="home.pinned">置顶</span>
+                        {% elif n.priority == '紧急' %}
+                        <span class="badge badge-warning" data-i18n="home.urgent">紧急</span>
+                        {% else %}
+                        <span class="badge badge-info" data-i18n="home.normal">日常</span>
+                        {% endif %}
+                        <span class="announcement-title">{{ n.title }}</span>
+                        <span class="announcement-time">{{ n.publish_time[:16] if n.publish_time else '' }}</span>
+                    </div>
+                    <div class="announcement-content">{{ n.content[:100] }}{% if n.content|length > 100 %}...{% endif %}</div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state"><div class="icon">📭</div><p data-i18n="home.no_announcement">暂无公告</p></div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 我的待办 -->
+        <div class="apple-card">
+            <div class="card-header">
+                <h3 data-i18n="home.my_tasks">✅ 我的待办</h3>
+                <button class="btn-primary-sm" onclick="showAddTask()" data-i18n="home.new_task">+ 新建待办</button>
+            </div>
+            <div class="task-list" id="taskList">
+                <div class="empty-state"><div class="icon">⏳</div><p data-i18n="common.loading">加载中...</p></div>
+            </div>
+        </div>
+
+        <!-- 最新动态 -->
+        <div class="apple-card">
+            <div class="card-header">
+                <h3 data-i18n="home.latest_feeds">🌟 最新动态</h3>
+                <a href="/feeds" class="link" data-i18n="home.view_all">查看全部 →</a>
+            </div>
+            <div class="feed-list" id="latestFeeds">
+                <div class="empty-state"><div class="icon">✨</div><p data-i18n="common.loading">加载中...</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <!-- 最近消息 -->
+        <div class="sidebar-card">
+            <div class="card-header">
+                <h3 data-i18n="home.recent_msg">💬 最近消息</h3>
+                <a href="/staff" class="link" data-i18n="home.contacts">通讯录 →</a>
+            </div>
+            <div class="chat-list" id="recentChats">
+                <div class="empty-state"><div class="icon">💭</div><p data-i18n="common.loading">加载中...</p></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新建待办弹窗 -->
+<div class="modal-overlay" id="addTaskModal" style="display:none;">
+    <div class="modal-content" style="max-width:420px; border-radius:20px;">
+        <h3 style="margin-bottom:16px; font-size:18px;" data-i18n="modal.new_task">新建待办</h3>
+        <div class="form-group">
+            <input type="text" id="taskTitle" class="form-control" data-i18n-placeholder="modal.task_placeholder" placeholder="待办事项...">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+            <button class="btn btn-secondary" onclick="hideAddTask()" style="border-radius:10px;" data-i18n="common.cancel">取消</button>
+            <button class="btn btn-primary" onclick="addTask()" style="border-radius:10px;" data-i18n="modal.add">添加</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.chat-menu-popup {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    padding: 6px;
+    z-index: 1000;
+    min-width: 130px;
+    display: none;
+}
+.chat-menu-popup.show { display: block; }
+.chat-menu-item {
+    padding: 10px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+}
+.chat-menu-item:hover { background: var(--bg-secondary); }
+.chat-menu-item.danger { color: #ff3b30; }
+</style>
+
+<script>
+// 获取当前语言的翻译
+function t(key) {
+    const lang = localStorage.getItem('preferred_language') || 'zh';
+    const dict = i18nDict[lang] || i18nDict['zh'];
+    return dict[key] || key;
+}
+
+// 动态生成多语言问候语
+function generateWelcomeText() {
+    const hour = new Date().getHours();
+    let greetingKey;
+    if (hour < 9) greetingKey = 'home.greeting_morning';
+    else if (hour < 12) greetingKey = 'home.greeting_forenoon';
+    else if (hour < 14) greetingKey = 'home.greeting_noon';
+    else if (hour < 18) greetingKey = 'home.greeting_afternoon';
+    else if (hour < 19) greetingKey = 'home.greeting_evening';
+    else greetingKey = 'home.greeting_night';
+    
+    // 随机选择一条语录（1-24）
+    const quoteNum = Math.floor(Math.random() * 24) + 1;
+    const quoteKey = 'home.quote_' + quoteNum;
+    
+    const welcomeEl = document.getElementById('welcomeText');
+    if (welcomeEl) {
+        welcomeEl.textContent = t(greetingKey) + ' ' + t(quoteKey);
+    }
+}
+generateWelcomeText();
+
+// 加载首页数据
+function loadHomeData() {
+    fetch('/api/home_data').then(r=>r.json()).then(d=>{
+        if(d.code!==0) return;
+        const lang = localStorage.getItem('preferred_language') || 'zh';
+        
+        // 渲染最近消息
+        const chats = document.getElementById('recentChats');
+        if(d.data.recent_messages && d.data.recent_messages.length>0) {
+            chats.innerHTML = d.data.recent_messages.map(m=>{
+                const avatarHtml = m.other_avatar
+                    ? `<img src="/avatar/${m.other_avatar}" class="chat-avatar">`
+                    : `<div class="chat-avatar-fallback">${m.other_name.charAt(0)}</div>`;
+                const pinLabel = m.is_pinned ? t('chat.unpin') : t('chat.pin');
+                const pinIcon = m.is_pinned ? '📌' : '📍';
+                return `
+                <div class="chat-item" onmouseover="this.querySelector('.chat-menu-btn').style.opacity='1'" onmouseout="this.querySelector('.chat-menu-btn').style.opacity='0'">
+                    <a href="/chat/${m.other_id}" style="display:flex; align-items:center; gap:12px; flex:1; min-width:0; text-decoration:none; color:inherit;">
+                        ${avatarHtml}
+                        <div class="chat-info">
+                            <div class="chat-name-row">
+                                <span class="chat-name">${m.other_name}</span>
+                                ${m.is_pinned?'<span style="font-size:10px;">📌</span>':''}
+                                ${m.unread_count>0?`<span class="chat-unread">${m.unread_count}</span>`:''}
+                            </div>
+                            <div class="chat-preview">
+                                ${m.is_mine?t('chat.me'):''}${m.latest_content||t('chat.file')}
+                            </div>
+                        </div>
+                        <span class="chat-time">${m.latest_time?m.latest_time.substring(5,16):''}</span>
+                    </a>
+                    <div class="chat-menu-btn" onclick="event.preventDefault(); event.stopPropagation(); toggleChatMenu(this, ${m.other_id}, ${m.is_pinned?1:0})">
+                        <span style="font-size:16px; color:#86868b;">⋯</span>
+                    </div>
+                </div>
+            `}).join('');
+        } else {
+            chats.innerHTML = `<div class="empty-state"><div class="icon">💭</div><p>${t('home.no_msg')}</p></div>`;
+        }
+        
+        // 渲染最新动态
+        const feeds = document.getElementById('latestFeeds');
+        if(d.data.latest_feeds && d.data.latest_feeds.length>0) {
+            feeds.innerHTML = d.data.latest_feeds.map(f=>{
+                const avatarHtml = f.avatar 
+                    ? `<img src="/avatar/${f.avatar}" class="feed-avatar">`
+                    : `<div class="feed-avatar-fallback">${f.username.charAt(0)}</div>`;
+                return `
+                <div class="feed-item">
+                    <div class="feed-header">
+                        ${avatarHtml}
+                        <div class="feed-user">
+                            <div class="feed-username">${f.username}</div>
+                            <div class="feed-time">${f.create_time?f.create_time.substring(5,16):''}</div>
+                        </div>
+                    </div>
+                    <div class="feed-content">${f.content}</div>
+                    ${f.images && f.images.length>0?`<div class="feed-images">
+                        ${f.images.map(img=>`<img src="/feed/file/${img}" onclick="window.open(this.src)">`).join('')}
+                    </div>`:''}
+                    ${f.files && f.files.length>0?`<div style="padding-left:50px; margin-bottom:10px;">
+                        ${f.files.map(file=>`<div style="display:inline-flex; align-items:center; gap:6px; padding:6px 10px; background:#f5f5f7; border-radius:8px; font-size:12px; margin-right:6px;">📎 ${file}</div>`).join('')}
+                    </div>`:''}
+                    <div class="feed-stats">
+                        <span>👍 ${f.like_count||0}</span>
+                        <span>💬 ${f.comment_count||0}</span>
+                    </div>
+                </div>
+            `}).join('');
+        } else {
+            feeds.innerHTML = `<div class="empty-state"><div class="icon">✨</div><p>${t('home.no_feed')}</p><a href="/feeds" class="btn btn-primary btn-sm" style="margin-top:10px;">${t('home.post_first')}</a></div>`;
+        }
+    });
+}
+
+// 任务状态映射
+const taskStatusMap = {
+    'pending': {labelKey:'task.pending', color:'#ff9500', bg:'#fff5e6'},
+    'accepted': {labelKey:'task.accepted', color:'#34c759', bg:'#e8f9ed'},
+    'rejected': {labelKey:'task.rejected', color:'#ff3b30', bg:'#ffebeb'},
+    'in_progress': {labelKey:'task.in_progress', color:'#0071e3', bg:'#e8f2ff'},
+    'done': {labelKey:'task.done', color:'#8e8e93', bg:'#f2f2f7'},
+    'completed': {labelKey:'task.completed', color:'#8e8e93', bg:'#f2f2f7'}
+};
+
+function loadTasks() {
+    fetch('/api/tasks/my').then(r=>r.json()).then(d=>{
+        const list = document.getElementById('taskList');
+        if(d.code===0 && d.data && d.data.length>0) {
+            list.innerHTML = d.data.map(t=>{
+                const st = taskStatusMap[t.status] || taskStatusMap['pending'];
+                const isDone = t.status==='done' || t.status==='completed';
+                return `
+                <div class="task-item">
+                    <input type="checkbox" ${isDone?'checked':''} onchange="toggleTask(${t.id}, this.checked)" class="task-checkbox">
+                    <div class="task-content">
+                        <div class="task-title ${isDone?'done':''}">${t.title}</div>
+                        <div class="task-meta">
+                            <span class="task-status-badge" style="color:${st.color}; background:${st.bg};">${t(st.labelKey)}</span>
+                            ${t.creator_name?`<span style="font-size:11px; color:#86868b;">指派: ${t.creator_name}</span>`:''}
+                            ${t.create_time?`<span style="font-size:11px; color:#86868b;">${t.create_time.substring(5,16)}</span>`:''}
+                        </div>
+                    </div>
+                    <div class="task-actions">
+                        ${!isDone?`<select onchange="changeTaskStatus(${t.id}, this.value)" class="task-select">
+                            <option value="">${t('task.change_status')}</option>
+                            <option value="accepted">${t('task.accepted')}</option>
+                            <option value="rejected">${t('task.rejected')}</option>
+                            <option value="in_progress">${t('task.in_progress')}</option>
+                            <option value="completed">${t('task.completed')}</option>
+                        </select>`:''}
+                        <button onclick="deleteTask(${t.id})" class="task-delete">×</button>
+                    </div>
+                </div>
+            `}).join('');
+        } else {
+            list.innerHTML = `<div class="empty-state"><div class="icon">🎉</div><p>${t('home.no_task')}</p></div>`;
+        }
+    });
+}
+
+function changeTaskStatus(id, status) {
+    if(!status) return;
+    fetch('/api/tasks/update_status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({task_id:id, status:status})}).then(()=>loadTasks());
+}
+function showAddTask() { document.getElementById('addTaskModal').style.display = 'flex'; }
+function hideAddTask() { document.getElementById('addTaskModal').style.display = 'none'; document.getElementById('taskTitle').value=''; }
+function addTask() {
+    const title = document.getElementById('taskTitle').value.trim();
+    if(!title) return;
+    fetch('/api/tasks/create', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title})}).then(()=>{
+        hideAddTask(); loadTasks();
+    });
+}
+function toggleTask(id, done) {
+    fetch('/api/tasks/update_status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({task_id:id, status:done?'completed':'pending'})}).then(()=>loadTasks());
+}
+function deleteTask(id) {
+    if(!confirm(t('common.confirm')+'?')) return;
+    fetch('/api/tasks/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({task_id:id})}).then(()=>loadTasks());
+}
+loadTasks();
+loadHomeData();
+setInterval(loadHomeData, 30000);
+
+// 打卡功能
+function doCheckIn(type) {
+    fetch('/api/checkin', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({type: type})
+    }).then(r=>r.json()).then(d=>{
+        if(d.code === 0) {
+            alert(t('common.success') + '! ' + d.time.substring(11,16));
+            location.reload();
+        } else {
+            alert(d.msg || t('common.error'));
+        }
+    });
+}
+
+// 定时刷新打卡列表
+function refreshCheckinList() {
+    fetch('/api/checkin/today').then(r=>r.json()).then(d=>{
+        if(d.code === 0 && d.list) {
+            const list = document.getElementById('checkinList');
+            if(list) {
+                list.innerHTML = d.list.map((c, i) => {
+                    const rank = i + 1;
+                    const rankIcon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+                    const rankColor = rank <= 3 ? '#ff9500' : '#8e8e93';
+                    const avatarHtml = c.avatar 
+                        ? `<img src="/avatar/${c.avatar}" class="rank-avatar">`
+                        : `<div class="rank-avatar-fallback">${c.username.charAt(0)}</div>`;
+                    const status = c.check_out_time 
+                        ? `<span class="rank-status off">${t('home.off_work')}</span>` 
+                        : `<span class="rank-status working">${t('home.working')}</span>`;
+                    return `
+                    <div class="rank-item">
+                        <div class="rank-num" style="color:${rankColor};">${rankIcon}</div>
+                        ${avatarHtml}
+                        <div class="rank-info">
+                            <div class="rank-name">${c.real_name || c.username}</div>
+                            <div class="rank-time">
+                                上班 ${c.check_in_time ? c.check_in_time.substring(11,16) : '--'}
+                                ${c.check_out_time ? ' · 下班 ' + c.check_out_time.substring(11,16) : ''}
+                            </div>
+                        </div>
+                        ${status}
+                    </div>`;
+                }).join('');
+            }
+        }
+    });
+}
+setInterval(refreshCheckinList, 60000);
+
+// 聊天菜单
+function toggleChatMenu(btn, otherId, isPinned) {
+    closeAllChatMenus();
+    const popup = document.createElement('div');
+    popup.className = 'chat-menu-popup show';
+    popup.innerHTML = `
+        <div class="chat-menu-item" onclick="pinChat(${otherId}, ${isPinned})">
+            <span>${isPinned ? '📌' : '📍'}</span><span>${isPinned ? t('chat.unpin') : t('chat.pin')}</span>
+        </div>
+        <div class="chat-menu-item danger" onclick="deleteChat(${otherId})">
+            <span>🗑️</span><span>${t('chat.delete')}</span>
+        </div>
+    `;
+    btn.appendChild(popup);
+    setTimeout(() => {
+        document.addEventListener('click', closeAllChatMenus, {once: true});
+    }, 0);
+}
+function closeAllChatMenus() {
+    document.querySelectorAll('.chat-menu-popup').forEach(p => p.remove());
+}
+function pinChat(otherId, isPinned) {
+    closeAllChatMenus();
+    const form = new FormData();
+    form.append('action', isPinned ? 'unpin' : 'pin');
+    fetch('/api/chat/pin/' + otherId, {method: 'POST', body: form})
+        .then(r => r.json())
+        .then(d => { 
+            if(d.code === 0) {
+                location.reload();
+            } else {
+                alert(d.msg || t('common.error'));
+            }
+        })
+        .catch(e => {
+            alert(t('common.error'));
+        });
+}
+function deleteChat(otherId) {
+    closeAllChatMenus();
+    if(!confirm(t('common.confirm')+'?')) return;
+    fetch('/api/chat/delete/' + otherId, {method: 'POST'})
+        .then(r => r.json())
+        .then(d => { 
+            if(d.code === 0) {
+                location.reload();
+            } else {
+                alert(d.msg || t('common.error'));
+            }
+        })
+        .catch(e => {
+            alert(t('common.error'));
+        });
+}
+
+// 应用placeholder翻译
+function applyPlaceholders() {
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        const translated = t(key);
+        if (translated && translated !== key) {
+            el.placeholder = translated;
+        }
+    });
+}
+// 页面加载时应用placeholder翻译
+document.addEventListener('DOMContentLoaded', applyPlaceholders);
+</script>
+{% endblock %}

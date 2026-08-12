@@ -1,0 +1,619 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .schedule-container {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 20px;
+    }
+    @media (max-width: 900px) {
+        .schedule-container { grid-template-columns: 1fr; }
+    }
+    .calendar-card {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        overflow: hidden;
+    }
+    .calendar-header {
+        display: flex;
+        align-items: center;
+        padding: 20px 24px;
+        border-bottom: 1px solid #f0f0f5;
+        gap: 12px;
+    }
+    .calendar-title {
+        font-size: 18px;
+        font-weight: 600;
+    }
+    .calendar-nav {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+    }
+    .calendar-nav button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid #e5e5ea;
+        background: #f8f9fb;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.2s;
+    }
+    .calendar-nav button:hover {
+        background: #0071e3;
+        color: white;
+        border-color: #0071e3;
+    }
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 1px;
+        background: #f0f0f5;
+    }
+    .calendar-day-header {
+        background: #f8f9fb;
+        padding: 12px 8px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 600;
+        color: #86868b;
+    }
+    .calendar-day {
+        background: white;
+        min-height: 100px;
+        padding: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+    }
+    .calendar-day:hover {
+        background: #f5f7fa;
+    }
+    .calendar-day.other-month {
+        opacity: 0.3;
+    }
+    .calendar-day.today {
+        background: #e8f0fe;
+    }
+    .calendar-day.today .day-number {
+        background: #0071e3;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+    }
+    .day-number {
+        font-size: 13px;
+        font-weight: 500;
+        color: #1d1d1f;
+    }
+    .day-events {
+        margin-top: 4px;
+    }
+    .day-event {
+        font-size: 10px;
+        padding: 2px 4px;
+        border-radius: 4px;
+        margin-bottom: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .day-event.schedule { background: #e8f0fe; color: #0071e3; }
+    .day-event.meeting { background: #fef3e8; color: #ff9500; }
+    .day-holiday {
+        font-size: 10px;
+        color: #ff3b30;
+        font-weight: 500;
+        margin-top: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .calendar-day.is-holiday {
+        background: linear-gradient(135deg, #fff5f5, #ffffff);
+    }
+    .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .sidebar-card {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        overflow: hidden;
+    }
+    .sidebar-header {
+        display: flex;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #f0f0f5;
+    }
+    .sidebar-title {
+        font-size: 15px;
+        font-weight: 600;
+    }
+    .sidebar-header button {
+        margin-left: auto;
+    }
+    .sidebar-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    .list-item {
+        padding: 12px 20px;
+        border-bottom: 1px solid #f5f5f7;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .list-item:hover {
+        background: #fafbfc;
+    }
+    .list-item-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1d1d1f;
+        margin-bottom: 4px;
+    }
+    .list-item-time {
+        font-size: 11px;
+        color: #86868b;
+    }
+    .list-item-actions {
+        float: right;
+        display: flex;
+        gap: 4px;
+    }
+    .list-item-actions button {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+    }
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-content {
+        background: white;
+        border-radius: 20px;
+        padding: 28px;
+        width: 90%;
+        max-width: 480px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        animation: modalIn 0.3s ease;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    @keyframes modalIn {
+        from { opacity: 0; transform: scale(0.95) translateY(10px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .participant-select {
+        max-height: 150px;
+        overflow-y: auto;
+        border: 1px solid #e5e5ea;
+        border-radius: 10px;
+        padding: 8px;
+    }
+    .participant-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .participant-option:hover {
+        background: #f5f7fa;
+    }
+    .status-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 500;
+    }
+    .status-pending { background: #fff3cd; color: #856404; }
+    .status-accepted { background: #d4edda; color: #155724; }
+    .status-declined { background: #f8d7da; color: #721c24; }
+    .status-creator { background: #e8f0fe; color: #0071e3; }
+</style>
+
+<div class="schedule-container">
+    <!-- 日历 -->
+    <div class="calendar-card">
+        <div class="calendar-header">
+            <div class="calendar-title" id="calendarTitle" data-i18n="schedule.title">📅 日程日历</div>
+            <div class="calendar-nav">
+                <button onclick="changeMonth(-1)">‹</button>
+                <button onclick="goToday()" data-i18n="schedule.today">今天</button>
+                <button onclick="changeMonth(1)">›</button>
+            </div>
+        </div>
+        <div class="calendar-grid" id="calendarGrid">
+            <!-- 日历由JS生成 -->
+        </div>
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <!-- 我的日程 -->
+        <div class="sidebar-card">
+            <div class="sidebar-header">
+                <span class="sidebar-title" data-i18n="schedule.my_events">📝 我的日程</span>
+                <button class="btn btn-sm btn-primary" onclick="showScheduleModal()" style="border-radius:8px;" data-i18n="schedule.new_event">+ 新建</button>
+            </div>
+            <div class="sidebar-list">
+                {% for s in schedules %}
+                <div class="list-item">
+                    <div class="list-item-actions">
+                        <button onclick="event.stopPropagation(); deleteSchedule({{ s.id }})" style="background:#ff3b30; color:white;" data-i18n="common.delete_short">删</button>
+                    </div>
+                    <div class="list-item-title">{{ s.title }}</div>
+                    <div class="list-item-time">🕐 {{ s.start_time }}{% if s.location %} · 📍 {{ s.location }}{% endif %}</div>
+                </div>
+                {% endfor %}
+                {% if not schedules %}
+                <div style="padding:30px; text-align:center; color:#86868b; font-size:13px;" data-i18n="schedule.no_events">暂无日程</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 会议 -->
+        <div class="sidebar-card">
+            <div class="sidebar-header">
+                <span class="sidebar-title" data-i18n="schedule.meetings">👥 会议</span>
+                <button class="btn btn-sm btn-primary" onclick="showMeetingModal()" style="border-radius:8px;" data-i18n="schedule.new_meeting">+ 预约</button>
+            </div>
+            <div class="sidebar-list">
+                {% for m in meetings %}
+                <div class="list-item">
+                    <div class="list-item-actions">
+                        {% if m.creator_id == user.id %}
+                        <button onclick="event.stopPropagation(); deleteMeeting({{ m.id }})" style="background:#ff3b30; color:white;" data-i18n="schedule.cancel">取消</button>
+                        {% elif m.participant_status == 'pending' %}
+                        <button onclick="event.stopPropagation(); respondMeeting({{ m.id }}, 'accepted')" style="background:#34c759; color:white;" data-i18n="schedule.accept">接受</button>
+                        <button onclick="event.stopPropagation(); respondMeeting({{ m.id }}, 'declined')" style="background:#ff3b30; color:white;" data-i18n="schedule.reject">拒绝</button>
+                        {% endif %}
+                    </div>
+                    <div class="list-item-title">{{ m.title }}
+                        <span class="status-badge status-{{ m.participant_status }}">
+                            {% if m.participant_status == 'creator' %}<span data-i18n="schedule.creator">创建者</span>
+                            {% elif m.participant_status == 'accepted' %}<span data-i18n="schedule.accepted">已接受</span>
+                            {% elif m.participant_status == 'declined' %}<span data-i18n="schedule.declined">已拒绝</span>
+                            {% else %}<span data-i18n="schedule.pending">待确认</span>{% endif %}
+                        </span>
+                    </div>
+                    <div class="list-item-time">🕐 {{ m.start_time }}{% if m.location %} · 📍 {{ m.location }}{% endif %}</div>
+                    <div class="list-item-time" style="margin-top:2px;"><span data-i18n="schedule.creator_label">发起人：</span>{{ m.creator_name or m.creator_username }}</div>
+                </div>
+                {% endfor %}
+                {% if not meetings %}
+                <div style="padding:30px; text-align:center; color:#86868b; font-size:13px;" data-i18n="schedule.no_meetings">暂无会议</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 新建日程弹窗 -->
+<div id="scheduleModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3 style="margin-bottom:20px; font-size:18px;" data-i18n="schedule.new_event">新建日程</h3>
+        <div class="form-group">
+            <label data-i18n="schedule.event_title">标题</label>
+            <input type="text" id="schedTitle" class="form-control" placeholder="日程标题" data-i18n-placeholder="schedule.event_title_placeholder">
+        </div>
+        <div class="form-group">
+            <label data-i18n="schedule.start_time">开始时间</label>
+            <input type="datetime-local" id="schedStart" class="form-control">
+        </div>
+        <div class="form-group">
+            <label data-i18n="schedule.end_time">结束时间（可选）</label>
+            <input type="datetime-local" id="schedEnd" class="form-control">
+        </div>
+        <div class="form-group">
+            <label data-i18n="schedule.location">地点（可选）</label>
+            <input type="text" id="schedLocation" class="form-control" placeholder="会议地点" data-i18n-placeholder="schedule.location_placeholder">
+        </div>
+        <div class="form-group">
+            <label data-i18n="schedule.notes">备注（可选）</label>
+            <textarea id="schedDesc" class="form-control" rows="2" placeholder="备注信息"></textarea>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+            <button class="btn btn-secondary" onclick="closeModal('scheduleModal')" style="border-radius:10px;">取消</button>
+            <button class="btn btn-primary" onclick="createSchedule()" style="border-radius:10px;">确定</button>
+        </div>
+    </div>
+</div>
+
+<!-- 预约会议弹窗 -->
+<div id="meetingModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3 style="margin-bottom:20px; font-size:18px;">预约会议</h3>
+        <div class="form-group">
+            <label>会议主题</label>
+            <input type="text" id="meetingTitle" class="form-control" placeholder="会议主题">
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-group">
+                <label>开始时间</label>
+                <input type="datetime-local" id="meetingStart" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>结束时间</label>
+                <input type="datetime-local" id="meetingEnd" class="form-control">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>会议地点</label>
+            <input type="text" id="meetingLocation" class="form-control" placeholder="会议室/线上链接">
+        </div>
+        <div class="form-group">
+            <label>会议描述</label>
+            <textarea id="meetingDesc" class="form-control" rows="2" placeholder="会议议程"></textarea>
+        </div>
+        <div class="form-group">
+            <label>参会人</label>
+            <div class="participant-select" id="participantSelect">
+                {% for u in users %}
+                <label class="participant-option">
+                    <input type="checkbox" value="{{ u.id }}" class="participant-cb">
+                    <span>{{ u.real_name or u.username }} ({{ u.username }})</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+            <button class="btn btn-secondary" onclick="closeModal('meetingModal')" style="border-radius:10px;">取消</button>
+            <button class="btn btn-primary" onclick="createMeeting()" style="border-radius:10px;">确定</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+
+function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    const title = document.getElementById('calendarTitle');
+    title.textContent = `📅 ${currentYear}年${currentMonth + 1}月`;
+    
+    const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+    let html = '';
+    weekDays.forEach(d => {
+        html += `<div class="calendar-day-header">${d}</div>`;
+    });
+    
+    // 香港节假日（公历固定节日）
+    const hkHolidaysFixed = {
+        '01-01': '元旦',
+        '05-01': '劳动节',
+        '07-01': '香港回归纪念日',
+        '10-01': '国庆日',
+        '12-25': '圣诞节',
+        '12-26': '节礼日'
+    };
+    // 2026年香港农历节日（公历日期）
+    const hkHolidaysLunar2026 = {
+        '2026-02-17': '农历年初一',
+        '2026-02-18': '农历年初二',
+        '2026-02-19': '农历年初三',
+        '2026-04-05': '清明节',
+        '2026-04-03': '耶稣受难节',
+        '2026-04-04': '耶稣受难节翌日',
+        '2026-04-06': '复活节星期一',
+        '2026-05-24': '佛诞',
+        '2026-06-19': '端午节',
+        '2026-09-26': '中秋节翌日',
+        '2026-10-19': '重阳节'
+    };
+    
+    function getHoliday(year, month, day) {
+        const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const monthDay = `${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        if (year === 2026 && hkHolidaysLunar2026[dateStr]) return hkHolidaysLunar2026[dateStr];
+        return hkHolidaysFixed[monthDay] || '';
+    }
+    
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    const lastDay = new Date(currentYear, currentMonth + 1, 0);
+    const startWeekday = firstDay.getDay();
+    const daysInMonth = lastDay.getDate();
+    const today = new Date();
+    
+    // 上个月的天数
+    const prevMonthLastDay = new Date(currentYear, currentMonth, 0).getDate();
+    
+    // 填充上月日期
+    for (let i = startWeekday - 1; i >= 0; i--) {
+        const day = prevMonthLastDay - i;
+        html += `<div class="calendar-day other-month"><span class="day-number">${day}</span></div>`;
+    }
+    
+    // 填充当月日期
+    for (let day = 1; day <= daysInMonth; day++) {
+        const isToday = today.getFullYear() === currentYear && today.getMonth() === currentMonth && today.getDate() === day;
+        const holiday = getHoliday(currentYear, currentMonth, day);
+        const holidayHtml = holiday ? `<div class="day-holiday">🎌 ${holiday}</div>` : '';
+        html += `<div class="calendar-day ${isToday ? 'today' : ''} ${holiday ? 'is-holiday' : ''}" onclick="dayClick(${currentYear}, ${currentMonth}, ${day})">
+            <span class="day-number">${day}</span>
+            ${holidayHtml}
+            <div class="day-events" id="events-${currentYear}-${currentMonth}-${day}"></div>
+        </div>`;
+    }
+    
+    // 填充下月日期
+    const totalCells = startWeekday + daysInMonth;
+    const remaining = (7 - (totalCells % 7)) % 7;
+    for (let day = 1; day <= remaining; day++) {
+        html += `<div class="calendar-day other-month"><span class="day-number">${day}</span></div>`;
+    }
+    
+    grid.innerHTML = html;
+    loadMonthEvents();
+}
+
+function loadMonthEvents() {
+    const monthStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+    fetch('/api/schedules?month=' + monthStr)
+        .then(r => r.json())
+        .then(d => {
+            if (d.code === 0) {
+                d.data.forEach(s => {
+                    const date = new Date(s.start_time);
+                    const day = date.getDate();
+                    const el = document.getElementById(`events-${date.getFullYear()}-${date.getMonth()}-${day}`);
+                    if (el) {
+                        el.innerHTML += `<div class="day-event schedule" title="${s.title}">${s.title}</div>`;
+                    }
+                });
+            }
+        });
+}
+
+function changeMonth(delta) {
+    currentMonth += delta;
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    renderCalendar();
+}
+
+function goToday() {
+    currentYear = new Date().getFullYear();
+    currentMonth = new Date().getMonth();
+    renderCalendar();
+}
+
+function dayClick(year, month, day) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}T09:00`;
+    document.getElementById('schedStart').value = dateStr;
+    showScheduleModal();
+}
+
+function showScheduleModal() {
+    document.getElementById('schedTitle').value = '';
+    document.getElementById('schedStart').value = '';
+    document.getElementById('schedEnd').value = '';
+    document.getElementById('schedLocation').value = '';
+    document.getElementById('schedDesc').value = '';
+    document.getElementById('scheduleModal').classList.add('show');
+}
+
+function createSchedule() {
+    const data = {
+        title: document.getElementById('schedTitle').value.trim(),
+        start_time: document.getElementById('schedStart').value.replace('T', ' ') + ':00',
+        end_time: document.getElementById('schedEnd').value ? document.getElementById('schedEnd').value.replace('T', ' ') + ':00' : null,
+        location: document.getElementById('schedLocation').value,
+        description: document.getElementById('schedDesc').value
+    };
+    if (!data.title || !data.start_time) return alert('请填写标题和开始时间');
+    fetch('/api/schedules', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(r => r.json()).then(d => {
+        if (d.code === 0) location.reload();
+        else alert(d.msg || '创建失败');
+    });
+}
+
+function deleteSchedule(id) {
+    if (!confirm('确定删除此日程？')) return;
+    fetch('/api/schedules/' + id, {method: 'DELETE'})
+        .then(r => r.json()).then(d => {
+            if (d.code === 0) location.reload();
+            else alert(d.msg || '删除失败');
+        });
+}
+
+function showMeetingModal() {
+    document.getElementById('meetingTitle').value = '';
+    document.getElementById('meetingStart').value = '';
+    document.getElementById('meetingEnd').value = '';
+    document.getElementById('meetingLocation').value = '';
+    document.getElementById('meetingDesc').value = '';
+    document.querySelectorAll('.participant-cb').forEach(cb => cb.checked = false);
+    document.getElementById('meetingModal').classList.add('show');
+}
+
+function createMeeting() {
+    const participants = [];
+    document.querySelectorAll('.participant-cb:checked').forEach(cb => participants.push(parseInt(cb.value)));
+    const data = {
+        title: document.getElementById('meetingTitle').value.trim(),
+        start_time: document.getElementById('meetingStart').value.replace('T', ' ') + ':00',
+        end_time: document.getElementById('meetingEnd').value ? document.getElementById('meetingEnd').value.replace('T', ' ') + ':00' : null,
+        location: document.getElementById('meetingLocation').value,
+        description: document.getElementById('meetingDesc').value,
+        participants: participants
+    };
+    if (!data.title || !data.start_time) return alert('请填写主题和开始时间');
+    if (participants.length === 0) return alert('请至少选择一位参会人');
+    fetch('/api/meetings', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(r => r.json()).then(d => {
+        if (d.code === 0) location.reload();
+        else alert(d.msg || '创建失败');
+    });
+}
+
+function deleteMeeting(id) {
+    if (!confirm('确定取消此会议？')) return;
+    fetch('/api/meetings/' + id, {method: 'DELETE'})
+        .then(r => r.json()).then(d => {
+            if (d.code === 0) location.reload();
+            else alert(d.msg || '取消失败');
+        });
+}
+
+function respondMeeting(id, status) {
+    fetch('/api/meetings/' + id + '/respond', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status})
+    }).then(r => r.json()).then(d => {
+        if (d.code === 0) location.reload();
+        else alert(d.msg || '操作失败');
+    });
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+}
+
+// 点击弹窗外部关闭
+document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) this.classList.remove('show');
+    });
+});
+
+// 初始化
+renderCalendar();
+</script>
+{% endblock %}

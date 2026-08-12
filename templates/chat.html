@@ -1,0 +1,519 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .chat-container {
+        display: flex;
+        height: 650px;
+        border-radius: 18px;
+        overflow: hidden;
+        background: white;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+        position: relative;
+    }
+    .chat-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+    .chat-header {
+        padding: 16px 24px;
+        border-bottom: 1px solid #f0f0f5;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .chat-header-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0071e3, #5ac8fa);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 16px;
+        position: relative;
+    }
+    .chat-header-status {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid white;
+    }
+    .chat-header-status.online { background: #34c759; }
+    .chat-header-status.offline { background: #c7c7cc; }
+    .chat-header-info { flex: 1; }
+    .chat-header-name { font-weight: 600; font-size: 15px; }
+    .chat-header-role { font-size: 12px; color: #86868b; margin-top: 2px; }
+    .chat-header-online-text {
+        font-size: 12px;
+        color: #34c759;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .chat-messages {
+        flex: 1;
+        padding: 20px 24px;
+        overflow-y: auto;
+        background: #f8f9fb;
+    }
+    .message-item {
+        margin-bottom: 16px;
+        max-width: 70%;
+    }
+    .message-mine { margin-left: auto; text-align: right; }
+    .message-bubble {
+        display: inline-block;
+        padding: 10px 16px;
+        border-radius: 16px;
+        font-size: 14px;
+        line-height: 1.6;
+        word-wrap: break-word;
+        max-width: 100%;
+        text-align: left;
+    }
+    .message-mine .message-bubble {
+        background: linear-gradient(135deg, #0071e3, #0077ed);
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+    .message-other .message-bubble {
+        background: white;
+        border: 1px solid #e8e8ed;
+        border-bottom-left-radius: 4px;
+    }
+    .message-time {
+        font-size: 11px;
+        color: #c7c7cc;
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .message-mine .message-time { justify-content: flex-end; }
+    .message-other .message-time { justify-content: flex-start; }
+    .read-status {
+        font-size: 10px;
+        color: #34c759;
+    }
+    .read-status.unread { color: #c7c7cc; }
+    .message-image {
+        max-width: 250px;
+        max-height: 250px;
+        border-radius: 12px;
+        cursor: pointer;
+        display: block;
+    }
+    .message-file {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e8e8ed;
+        min-width: 200px;
+        text-decoration: none;
+        color: #1d1d1f;
+    }
+    .message-mine .message-file {
+        background: rgba(255,255,255,0.15);
+        border-color: rgba(255,255,255,0.3);
+        color: white;
+    }
+    .file-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #0071e3, #5ac8fa);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+    .message-mine .file-icon {
+        background: rgba(255,255,255,0.25);
+    }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name {
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .file-size {
+        font-size: 11px;
+        opacity: 0.7;
+        margin-top: 2px;
+    }
+    .chat-input-area {
+        padding: 12px 24px 16px;
+        border-top: 1px solid #f0f0f5;
+        background: white;
+    }
+    .chat-toolbar {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+        align-items: center;
+    }
+    .tool-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: none;
+        background: #f5f7fa;
+        cursor: pointer;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        position: relative;
+    }
+    .tool-btn:hover {
+        background: #e8e8ed;
+        transform: translateY(-1px);
+    }
+    .tool-btn input[type="file"] {
+        position: absolute;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+    }
+    .chat-input-row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-end;
+    }
+    .chat-input {
+        flex: 1;
+        padding: 12px 16px;
+        border: 1px solid #d2d2d7;
+        border-radius: 12px;
+        font-size: 14px;
+        outline: none;
+        transition: all 0.2s;
+        resize: none;
+        min-height: 44px;
+        max-height: 100px;
+        font-family: inherit;
+    }
+    .chat-input:focus { border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0,113,227,0.1); }
+    .emoji-panel {
+        position: absolute;
+        bottom: 80px;
+        left: 24px;
+        background: white;
+        border-radius: 14px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        padding: 12px;
+        display: none;
+        z-index: 100;
+        border: 1px solid #f0f0f5;
+    }
+    .emoji-panel.show { display: block; }
+    .emoji-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+    }
+    .emoji-item {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.15s;
+    }
+    .emoji-item:hover {
+        background: #f0f7ff;
+        transform: scale(1.2);
+    }
+    @media (max-width: 768px) {
+        .chat-container {
+            height: calc(100vh - 100px);
+            border-radius: 14px;
+        }
+        .message-item { max-width: 85%; }
+        .chat-header { padding: 12px 16px; }
+        .chat-messages { padding: 16px; }
+        .chat-input-area { padding: 10px 16px 14px; }
+        .message-image { max-width: 180px; max-height: 180px; }
+        .emoji-panel { left: 16px; bottom: 70px; }
+    }
+</style>
+<div class="chat-container">
+    <div class="chat-main">
+        <div class="chat-header">
+            <div class="chat-header-avatar">
+                {{ receiver.username[0]|upper }}
+                <span class="chat-header-status {% if receiver_online %}online{% else %}offline{% endif %}" id="receiverStatusDot"></span>
+            </div>
+            <div class="chat-header-info">
+                <div class="chat-header-name">{{ receiver.username }}</div>
+                <div class="chat-header-role">{{ receiver.role }}</div>
+            </div>
+            <div class="chat-header-online-text" id="receiverStatusText">
+                <span class="online-dot {% if receiver_online %}online{% else %}offline{% endif %}"></span>
+                {% if receiver_online %}<span data-i18n="chat.online">在线</span>{% else %}<span data-i18n="chat.offline">离线</span>{% endif %}
+            </div>
+        </div>
+        <div class="chat-messages" id="messageBox">
+            {% for msg in messages %}
+            <div class="message-item {% if msg.sender_id == user.id %}message-mine{% else %}message-other{% endif %}">
+                <div class="message-bubble">
+                    {% if msg.msg_type == 'image' %}
+                    <img src="/api/chat/file/{{ msg.content }}" class="message-image" onclick="window.open(this.src)">
+                    {% elif msg.msg_type == 'file' %}
+                    <a href="/api/chat/file/{{ msg.content }}" class="message-file" target="_blank">
+                        <div class="file-icon">📄</div>
+                        <div class="file-info">
+                            <div class="file-name">{{ msg.file_name }}</div>
+                            <div class="file-size">
+                                {% if msg.file_size < 1024 %}{{ msg.file_size }} B
+                                {% elif msg.file_size < 1024*1024 %}{{ "%.1f"|format(msg.file_size/1024) }} KB
+                                {% else %}{{ "%.1f"|format(msg.file_size/1024/1024) }} MB
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                    {% else %}
+                    {{ msg.content }}
+                    {% endif %}
+                </div>
+                <div class="message-time">
+                    {{ msg.send_time }}
+                    {% if msg.sender_id == user.id %}
+                    <span class="read-status {% if msg.is_read %}read{% else %}unread{% endif %}">
+                        {% if msg.is_read %}✓ <span data-i18n="chat.read">已读</span>{% else %}✓ <span data-i18n="chat.unread">未读</span>{% endif %}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="emoji-panel" id="emojiPanel">
+            <div class="emoji-grid">
+                <div class="emoji-item" onclick="insertEmoji('😀')">😀</div>
+                <div class="emoji-item" onclick="insertEmoji('😂')">😂</div>
+                <div class="emoji-item" onclick="insertEmoji('🥰')">🥰</div>
+                <div class="emoji-item" onclick="insertEmoji('😎')">😎</div>
+                <div class="emoji-item" onclick="insertEmoji('🤔')">🤔</div>
+                <div class="emoji-item" onclick="insertEmoji('😭')">😭</div>
+                <div class="emoji-item" onclick="insertEmoji('😡')">😡</div>
+                <div class="emoji-item" onclick="insertEmoji('👍')">👍</div>
+                <div class="emoji-item" onclick="insertEmoji('👎')">👎</div>
+                <div class="emoji-item" onclick="insertEmoji('👏')">👏</div>
+                <div class="emoji-item" onclick="insertEmoji('🙏')">🙏</div>
+                <div class="emoji-item" onclick="insertEmoji('💪')">💪</div>
+                <div class="emoji-item" onclick="insertEmoji('❤️')">❤️</div>
+                <div class="emoji-item" onclick="insertEmoji('🎉')">🎉</div>
+                <div class="emoji-item" onclick="insertEmoji('🔥')">🔥</div>
+                <div class="emoji-item" onclick="insertEmoji('✅')">✅</div>
+                <div class="emoji-item" onclick="insertEmoji('❌')">❌</div>
+                <div class="emoji-item" onclick="insertEmoji('⭐')">⭐</div>
+                <div class="emoji-item" onclick="insertEmoji('💡')">💡</div>
+                <div class="emoji-item" onclick="insertEmoji('📌')">📌</div>
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <div class="chat-toolbar">
+                <button class="tool-btn" data-i18n-title="chat.emoji" title="表情" onclick="toggleEmoji()">😊</button>
+                <button class="tool-btn" data-i18n-title="chat.send_image" title="发送图片">
+                    🖼️
+                    <input type="file" accept="image/*" onchange="sendFile(this, 'image')">
+                </button>
+                <button class="tool-btn" data-i18n-title="chat.send_file" title="发送文件">
+                    📎
+                    <input type="file" onchange="sendFile(this, 'file')">
+                </button>
+            </div>
+            <div class="chat-input-row">
+                <textarea class="chat-input" id="msgInput" data-i18n-placeholder="chat.input_placeholder" placeholder="输入消息，按回车发送，Shift+Enter换行" rows="1"></textarea>
+                <button class="btn btn-primary" onclick="sendMessage()" data-i18n="common.send">发送</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // 进入聊天页面后立即刷新未读红点
+    if (typeof refreshUnread === 'function') refreshUnread();
+    
+    let lastMsgId = {{ messages[-1].id if messages else 0 }};
+    const receiverId = {{ receiver.id }};
+    const msgInput = document.getElementById('msgInput');
+
+    function scrollToBottom() {
+        const box = document.getElementById('messageBox');
+        box.scrollTop = box.scrollHeight;
+    }
+    scrollToBottom();
+
+    msgInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+    });
+
+    msgInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    function toggleEmoji() {
+        document.getElementById('emojiPanel').classList.toggle('show');
+    }
+    function insertEmoji(emoji) {
+        msgInput.value += emoji;
+        msgInput.focus();
+        document.getElementById('emojiPanel').classList.remove('show');
+    }
+    document.addEventListener('click', function(e) {
+        const panel = document.getElementById('emojiPanel');
+        if (!panel.contains(e.target) && !e.target.closest('.tool-btn')) {
+            panel.classList.remove('show');
+        }
+    });
+
+    function sendFile(input, type) {
+        const file = input.files[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('file', file);
+        fetch('/api/chat/upload', {
+            method: 'POST',
+            body: formData
+        }).then(res => res.json()).then(data => {
+            if (data.code === 0) {
+                const fileName = data.data.file_url.split('/').pop();
+                sendMessageContent(fileName, data.data.msg_type, data.data.file_name, data.data.file_size);
+            }
+        });
+        input.value = '';
+    }
+
+    function sendMessage() {
+        const content = msgInput.value.trim();
+        if (!content) return;
+        sendMessageContent(content, 'text', '', 0);
+        msgInput.value = '';
+        msgInput.style.height = 'auto';
+    }
+
+    function sendMessageContent(content, msg_type, file_name, file_size) {
+        // 立即在本地显示消息
+        const tempMsg = {
+            id: Date.now(),
+            sender_id: {{ user.id }},
+            receiver_id: receiverId,
+            content: content,
+            msg_type: msg_type,
+            file_name: file_name,
+            file_size: file_size,
+            send_time: new Date().toLocaleString('zh-CN', {hour12: false}).replace(/\//g, '-')
+        };
+        renderMessage(tempMsg);
+        
+        fetch('/api/send_message', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                receiver_id: receiverId,
+                content: content,
+                msg_type: msg_type,
+                file_name: file_name,
+                file_size: file_size
+            })
+        }).then(res => res.json()).then(data => {
+            if (data.code === 0) {
+                lastMsgId = Math.max(lastMsgId, data.msg_id);
+            }
+        });
+    }
+
+    function renderMessage(msg) {
+        const isMine = msg.sender_id == {{ user.id }};
+        const div = document.createElement('div');
+        div.className = `message-item ${isMine ? 'message-mine' : 'message-other'}`;
+
+        let bubbleContent = '';
+        if (msg.msg_type === 'image') {
+            bubbleContent = `<img src="/api/chat/file/${msg.content}" class="message-image" onclick="window.open(this.src)">`;
+        } else if (msg.msg_type === 'file') {
+            const sizeText = msg.file_size < 1024 ? msg.file_size + ' B' :
+                           msg.file_size < 1024*1024 ? (msg.file_size/1024).toFixed(1) + ' KB' :
+                           (msg.file_size/1024/1024).toFixed(1) + ' MB';
+            bubbleContent = `
+                <a href="/api/chat/file/${msg.content}" class="message-file" target="_blank">
+                    <div class="file-icon">📄</div>
+                    <div class="file-info">
+                        <div class="file-name">${msg.file_name || '文件'}</div>
+                        <div class="file-size">${sizeText}</div>
+                    </div>
+                </a>`;
+        } else {
+            bubbleContent = msg.content;
+        }
+
+        const readBadge = isMine ? `<span class="read-status ${msg.is_read ? 'read' : 'unread'}">${msg.is_read ? '✓ 已读' : '✓ 未读'}</span>` : '';
+
+        div.innerHTML = `
+            <div class="message-bubble">${bubbleContent}</div>
+            <div class="message-time">
+                ${msg.send_time}
+                ${readBadge}
+            </div>
+        `;
+        document.getElementById('messageBox').appendChild(div);
+        lastMsgId = msg.id;
+        scrollToBottom();
+    }
+
+    setInterval(() => {
+        fetch(`/api/get_new_messages?last_id=${lastMsgId}&other_id=${receiverId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 0 && data.data.length > 0) {
+                    data.data.forEach(msg => {
+                        renderMessage(msg);
+                    });
+                }
+            });
+    }, 2000);
+
+    setInterval(() => {
+        fetch('/api/online_status')
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 0) {
+                    const status = data.data[receiverId];
+                    if (status) {
+                        const dot = document.getElementById('receiverStatusDot');
+                        const text = document.getElementById('receiverStatusText');
+                        if (status.online) {
+                            dot.className = 'chat-header-status online';
+                            text.innerHTML = '<span class="online-dot online"></span>在线';
+                        } else {
+                            dot.className = 'chat-header-status offline';
+                            text.innerHTML = '<span class="online-dot offline"></span>离线';
+                        }
+                    }
+                }
+            });
+    }, 15000);
+</script>
+{% endblock %}

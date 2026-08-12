@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:grid; grid-template-columns: 200px 1fr; gap:20px;">
+    <!-- 左侧菜单 -->
+    <div class="card" style="height:fit-content; position:sticky; top:84px; padding:12px;">
+        <div style="font-size:12px; color:var(--text-secondary); padding:8px 12px; margin-bottom:4px;" data-i18n="admin.system">系统管理</div>
+        <a href="?tab=users" class="admin-tab" style="display:block; padding:10px 14px; border-radius:8px; text-decoration:none; color:var(--text); font-size:14px; {% if request.args.get('tab','users') == 'users' %}background:var(--primary-gradient); color:white;{% endif %} transition:var(--transition);"><span data-i18n="admin.user_management">👥 用户管理</span></a>
+        <a href="?tab=departments" class="admin-tab" style="display:block; padding:10px 14px; border-radius:8px; text-decoration:none; color:var(--text); font-size:14px; {% if request.args.get('tab') == 'departments' %}background:var(--primary-gradient); color:white;{% endif %} transition:var(--transition);"><span data-i18n="admin.department_management">🏢 部门管理</span></a>
+        <a href="?tab=resets" class="admin-tab" style="display:block; padding:10px 14px; border-radius:8px; text-decoration:none; color:var(--text); font-size:14px; {% if request.args.get('tab') == 'resets' %}background:var(--primary-gradient); color:white;{% endif %} transition:var(--transition);"><span data-i18n="admin.reset_requests">🔑 密码重置</span> {% if resets %}<span class="badge badge-danger" style="margin-left:6px;">{{ resets|length }}</span>{% endif %}</a>
+        <a href="?tab=changes" class="admin-tab" style="display:block; padding:10px 14px; border-radius:8px; text-decoration:none; color:var(--text); font-size:14px; {% if request.args.get('tab') == 'changes' %}background:var(--primary-gradient); color:white;{% endif %} transition:var(--transition);"><span data-i18n="admin.info_change_requests">📝 信息变更</span> {% if changes %}<span class="badge badge-danger" style="margin-left:6px;">{{ changes|length }}</span>{% endif %}</a>
+        <a href="?tab=audits" class="admin-tab" style="display:block; padding:10px 14px; border-radius:8px; text-decoration:none; color:var(--text); font-size:14px; {% if request.args.get('tab') == 'audits' %}background:var(--primary-gradient); color:white;{% endif %} transition:var(--transition);"><span data-i18n="admin.audit_log">📋 审计日志</span></a>
+        <a href="/knowledge" class="admin-tab" style="display:block; padding:10px 14px; border-radius:8px; text-decoration:none; color:var(--text); font-size:14px; transition:var(--transition);"><span data-i18n="kb.title">📚 知识库</span></a>
+    </div>
+
+    <!-- 右侧内容 -->
+    <div>
+        {% set tab = request.args.get('tab', 'users') %}
+
+        {% if tab == 'users' %}
+        <!-- 用户管理 -->
+        <div class="card">
+            <div class="card-title" data-i18n="admin.user_management">👥 用户管理</div>
+            {% if pending %}
+            <div style="padding:16px; background:#fff3cd; border-radius:10px; margin-bottom:20px;">
+                <div style="font-weight:600; margin-bottom:12px;"><span data-i18n="admin.pending_users">⏳ 待审批用户</span> ({{ pending|length }})</div>
+                {% for u in pending %}
+                <div style="display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid rgba(0,0,0,0.05);">
+                    <div style="width:36px; height:36px; border-radius:50%; background:var(--primary-gradient); color:white; display:flex; align-items:center; justify-content:center; font-weight:600;">{{ u.username[0]|upper }}</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:500;">{{ u.real_name or u.username }}</div>
+                        <div style="font-size:12px; color:var(--text-secondary);">@{{ u.username }} · <span data-i18n="admin.registered_at">注册于</span> {{ u.create_time[:16] }}</div>
+                    </div>
+                    <form method="post" action="/admin/approve_user/{{ u.id }}" style="margin:0;">
+                        <button class="btn btn-sm btn-success" data-i18n="admin.approve">✓ 通过</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="border-bottom:2px solid var(--border);">
+                        <th style="text-align:left; padding:12px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.user">用户</th>
+                        <th style="text-align:left; padding:12px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.role">角色</th>
+                        <th style="text-align:left; padding:12px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.department">部门</th>
+                        <th style="text-align:left; padding:12px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.status">状态</th>
+                        <th style="text-align:left; padding:12px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.actions">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr style="border-bottom:1px solid var(--border);">
+                        <td style="padding:12px;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                {% if u.avatar %}
+                                <img src="/avatar/{{ u.avatar }}" style="width:32px; height:32px; border-radius:50%;">
+                                {% else %}
+                                <div style="width:32px; height:32px; border-radius:50%; background:var(--primary-gradient); color:white; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600;">{{ u.username[0]|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <div style="font-weight:500; font-size:14px;">{{ u.real_name or u.username }}</div>
+                                    <div style="font-size:11px; color:var(--text-secondary);">@{{ u.username }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="padding:12px;">
+                            <form method="post" action="/admin/set_role" style="display:flex; gap:4px;">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <select name="role" class="form-control" style="padding:4px 8px; font-size:12px; width:auto;">
+                                    {% for r in ['普通员工','部门主管','中层领导','高层领导'] %}
+                                    <option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ r }}</option>
+                                    {% endfor %}
+                                </select>
+                                <select name="department_id" class="form-control" style="padding:4px 8px; font-size:12px; width:auto;">
+                                    <option value="">无部门</option>
+                                    {% for d in depts %}
+                                    <option value="{{ d.id }}" {{ 'selected' if u.department_id == d.id }}>{{ d.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button class="btn btn-sm btn-primary">保存</button>
+                            </form>
+                            {% if u.username != 'tassem' %}
+                            <form method="post" action="/admin/toggle_admin" style="display:inline; margin-left:4px;">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                {% if u.is_admin %}
+                                <input type="hidden" name="is_admin" value="0">
+                                <button class="btn btn-sm" style="background:#0071e3; color:white; font-size:11px; padding:4px 8px;" title="点击取消管理员">✓ 管理员</button>
+                                {% else %}
+                                <input type="hidden" name="is_admin" value="1">
+                                <button class="btn btn-sm btn-secondary" style="font-size:11px; padding:4px 8px;" title="点击设为管理员">设为管理员</button>
+                                {% endif %}
+                            </form>
+                            <form method="post" action="/admin/delete_user/{{ u.id }}" style="display:inline; margin-left:4px;" onsubmit="return confirm('确定删除此账号？该用户的所有数据将被删除，不可恢复！')">
+                                <button type="submit" class="btn btn-sm btn-danger" style="font-size:11px; padding:4px 8px;">删除账号</button>
+                            </form>
+                            {% else %}
+                            <span style="font-size:11px; background:#ff3b30; color:white; padding:4px 8px; border-radius:4px; margin-left:4px;">超级管理员</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding:12px; font-size:13px;">
+                            {% for d in depts if d.id == u.department_id %}{{ d.name }}{% endfor %}
+                        </td>
+                        <td style="padding:12px;">
+                            {% if u.is_approved %}
+                            <span class="badge badge-success" data-i18n="admin.enabled">已启用</span>
+                            {% else %}
+                            <span class="badge badge-warning" data-i18n="admin.pending">待审批</span>
+                            {% endif %}
+                        </td>
+                        <td style="padding:12px; font-size:12px; color:var(--text-secondary);">{{ u.create_time[:16] if u.create_time else '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% elif tab == 'departments' %}
+        <!-- 部门管理 -->
+        <div class="card">
+            <div class="card-title">
+                <span data-i18n="admin.department_management">🏢 部门管理</span>
+                <button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="document.getElementById('newDeptForm').style.display='block'" data-i18n="admin.new_department">+ 新建部门</button>
+            </div>
+            <div id="newDeptForm" style="display:none; padding:16px; background:#f5f7fa; border-radius:10px; margin-bottom:16px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:10px; align-items:end;">
+                    <div>
+                        <label style="font-size:12px; color:var(--text-secondary);" data-i18n="admin.department_name">部门名称</label>
+                        <input type="text" id="deptName" class="form-control" data-i18n-placeholder="admin.dept_name_placeholder" placeholder="如：技术部">
+                    </div>
+                    <div>
+                        <label style="font-size:12px; color:var(--text-secondary);" data-i18n="admin.parent_department">上级部门</label>
+                        <select id="deptParent" class="form-control">
+                            <option value="" data-i18n="admin.top_level">顶级部门</option>
+                            {% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="createDept()" data-i18n="common.create">创建</button>
+                </div>
+            </div>
+            <div id="deptList">
+                {% for d in depts %}
+                <div style="display:flex; align-items:center; gap:12px; padding:14px; border-radius:10px; margin-bottom:8px; background:#f8f9fa;">
+                    <span style="font-size:24px;">🏢</span>
+                    <div style="flex:1;">
+                        <div style="font-weight:600;">{{ d.name }}</div>
+                        <div style="font-size:12px; color:var(--text-secondary);">{{ d.description or admin.no_description }}</div>
+                    </div>
+                    <button class="btn btn-sm btn-danger" onclick="delDept({{ d.id }})" data-i18n="common.delete">删除</button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% elif tab == 'resets' %}
+        <!-- 密码重置审批 -->
+        <div class="card">
+            <div class="card-title" data-i18n="admin.reset_requests">🔑 密码重置申请</div>
+            {% if resets %}
+            {% for r in resets %}
+            <div style="padding:16px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                    <div style="width:40px; height:40px; border-radius:50%; background:var(--warning); color:white; display:flex; align-items:center; justify-content:center; font-size:18px;">🔐</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:600;">{{ r.username }}</div>
+                        <div style="font-size:12px; color:var(--text-secondary);"><span data-i18n="admin.apply_time">申请时间：</span>{{ r.apply_time }}</div>
+                    </div>
+                </div>
+                {% if r.reason %}
+                <div style="padding:10px; background:#f5f7fa; border-radius:8px; font-size:13px; margin-bottom:12px;">
+                    <strong data-i18n="admin.reason">申请理由：</strong>{{ r.reason }}
+                </div>
+                {% endif %}
+                {% if r.status == 'pending' %}
+                <form method="post" action="/admin/reset_password/{{ r.id }}" style="display:flex; gap:10px; align-items:center;">
+                    <button type="submit" name="action" value="approve" class="btn btn-success" data-i18n="admin.approve_with_temp">✓ 同意（生成临时密码）</button>
+                    <button type="submit" name="action" value="reject" class="btn btn-danger" data-i18n="admin.reject">✗ 拒绝</button>
+                </form>
+                {% elif r.status == 'approved' %}
+                <div style="padding:10px; background:#d4edda; border-radius:8px; font-size:13px; margin-bottom:10px;">
+                    <strong data-i18n="admin.temp_password_generated">已生成临时密码：</strong>
+                    <code style="background:white; padding:4px 10px; border-radius:6px; font-size:15px; font-weight:600; color:#155724; letter-spacing:2px;">{{ r.temp_password }}</code>
+                    <span style="color:#86868b; margin-left:8px;" data-i18n="admin.tell_user_to_login">请告知用户使用此密码登录</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:11px; color:var(--text-secondary);"><span data-i18n="admin.handle_time">处理时间：</span>{{ r.handle_time or '-' }}</span>
+                    <form method="post" action="/admin/reset_password/{{ r.id }}/delete" style="margin:0;" onsubmit="return confirm(t('admin.confirm_delete_record'))">
+                        <button type="submit" class="btn btn-sm btn-danger" data-i18n="admin.delete_record">删除记录</button>
+                    </form>
+                </div>
+                {% elif r.status == 'rejected' %}
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="padding:10px; background:#f8d7da; border-radius:8px; font-size:13px; color:#721c24;" data-i18n="admin.rejected">已拒绝</div>
+                    <form method="post" action="/admin/reset_password/{{ r.id }}/delete" style="margin:0;" onsubmit="return confirm(t('admin.confirm_delete_record'))">
+                        <button type="submit" class="btn btn-sm btn-danger" data-i18n="admin.delete_record">删除记录</button>
+                    </form>
+                </div>
+                {% elif r.status == 'completed' %}
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="padding:10px; background:#d1ecf1; border-radius:8px; font-size:13px; color:#0c5460;" data-i18n="admin.password_reset_completed">用户已完成密码重置</div>
+                    <form method="post" action="/admin/reset_password/{{ r.id }}/delete" style="margin:0;" onsubmit="return confirm(t('admin.confirm_delete_record'))">
+                        <button type="submit" class="btn btn-sm btn-danger">删除记录</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><div class="icon">✅</div><p data-i18n="admin.no_pending">暂无待处理申请</p></div>
+            {% endif %}
+        </div>
+
+        {% elif tab == 'changes' %}
+        <!-- 信息变更审批 -->
+        <div class="card">
+            <div class="card-title" data-i18n="admin.info_change_requests">📝 信息变更申请</div>
+            {% if changes %}
+            {% for c in changes %}
+            <div style="padding:16px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                    <div style="width:40px; height:40px; border-radius:50%; background:var(--primary); color:white; display:flex; align-items:center; justify-content:center; font-size:18px;">📝</div>
+                    <div style="flex:1;">
+                        <div style="font-weight:600;">{{ c.username }} <span data-i18n="admin.apply_modify">申请修改</span> <span class="badge badge-primary">{{ c.field_name }}</span></div>
+                        <div style="font-size:12px; color:var(--text-secondary);">{{ c.apply_time }}</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; margin-bottom:12px;">
+                    <div style="flex:1; padding:10px; background:#f8d7da; border-radius:8px; font-size:13px;">
+                        <div style="font-size:11px; color:#721c24; margin-bottom:4px;" data-i18n="admin.old_value">原值</div>
+                        {{ c.old_value or '(空)' }}
+                    </div>
+                    <div style="flex:1; padding:10px; background:#d4edda; border-radius:8px; font-size:13px;">
+                        <div style="font-size:11px; color:#155724; margin-bottom:4px;" data-i18n="admin.new_value">新值</div>
+                        {{ c.new_value }}
+                    </div>
+                </div>
+                {% if c.status == 'pending' %}
+                <form method="post" action="/admin/info_change/{{ c.id }}" style="display:flex; gap:10px;">
+                    <button type="submit" name="action" value="approve" class="btn btn-success" data-i18n="admin.approve_change">✓ 同意变更</button>
+                    <button type="submit" name="action" value="reject" class="btn btn-danger" data-i18n="admin.reject">✗ 拒绝</button>
+                </form>
+                {% elif c.status == 'approved' %}
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="padding:8px 12px; background:#d4edda; border-radius:8px; font-size:13px; color:#155724;" data-i18n="admin.change_approved">✓ 已同意变更</div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="font-size:11px; color:var(--text-secondary);">{{ c.handle_time or '-' }}</span>
+                        <form method="post" action="/admin/info_change/{{ c.id }}/delete" style="margin:0;" onsubmit="return confirm(t('admin.confirm_delete_record'))">
+                            <button type="submit" class="btn btn-sm btn-danger" data-i18n="admin.delete_record">删除记录</button>
+                        </form>
+                    </div>
+                </div>
+                {% elif c.status == 'rejected' %}
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="padding:8px 12px; background:#f8d7da; border-radius:8px; font-size:13px; color:#721c24;" data-i18n="admin.rejected">✗ 已拒绝</div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="font-size:11px; color:var(--text-secondary);">{{ c.handle_time or '-' }}</span>
+                        <form method="post" action="/admin/info_change/{{ c.id }}/delete" style="margin:0;" onsubmit="return confirm(t('admin.confirm_delete_record'))">
+                            <button type="submit" class="btn btn-sm btn-danger" data-i18n="admin.delete_record">删除记录</button>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><div class="icon">✅</div><p data-i18n="admin.no_pending">暂无待处理申请</p></div>
+            {% endif %}
+        </div>
+
+        {% elif tab == 'audits' %}
+        <!-- 审计日志 -->
+        <div class="card">
+            <div class="card-title" data-i18n="admin.audit_log">📋 操作审计日志</div>
+            <div style="max-height:600px; overflow-y:auto;">
+                <table style="width:100%; border-collapse:collapse;">
+                    <thead style="position:sticky; top:0; background:white;">
+                        <tr style="border-bottom:2px solid var(--border);">
+                            <th style="text-align:left; padding:10px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.time">时间</th>
+                            <th style="text-align:left; padding:10px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.user">用户</th>
+                            <th style="text-align:left; padding:10px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.action">操作</th>
+                            <th style="text-align:left; padding:10px; font-size:12px; color:var(--text-secondary);" data-i18n="admin.target">对象</th>
+                            <th style="text-align:left; padding:10px; font-size:12px; color:var(--text-secondary);">IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in audits %}
+                        <tr style="border-bottom:1px solid var(--border); font-size:13px;">
+                            <td style="padding:10px; font-family:monospace; font-size:11px; color:var(--text-secondary);">{{ a.create_time[:19] }}</td>
+                            <td style="padding:10px;">{{ a.username }}</td>
+                            <td style="padding:10px;"><span class="badge badge-info">{{ a.action }}</span></td>
+                            <td style="padding:10px; color:var(--text-secondary);">{{ a.target or '-' }}</td>
+                            <td style="padding:10px; font-family:monospace; font-size:11px;">{{ a.ip_address or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function createDept() {
+    const name = document.getElementById('deptName').value.trim();
+    if (!name) return alert(t('admin.enter_dept_name'));
+    fetch('/api/departments', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({name, parent_id: document.getElementById('deptParent').value || null})
+    }).then(r=>r.json()).then(d=>{ if(d.code===0) location.reload(); });
+}
+function delDept(id) {
+    if (!confirm(t('admin.confirm_delete_dept'))) return;
+    fetch('/api/departments/' + id, {method:'DELETE'}).then(r=>r.json()).then(d=>{ if(d.code===0) location.reload(); });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,558 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .progress-bar-container {
+        display: flex;
+        align-items: center;
+        margin: 12px 0;
+        position: relative;
+    }
+    .progress-step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        position: relative;
+    }
+    .progress-step-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 600;
+        background: #e5e5ea;
+        color: #8e8e93;
+        z-index: 1;
+    }
+    .progress-step.done .progress-step-circle {
+        background: #34c759;
+        color: white;
+    }
+    .progress-step.current .progress-step-circle {
+        background: #0071e3;
+        color: white;
+        animation: pulse 2s infinite;
+    }
+    .progress-step.rejected .progress-step-circle {
+        background: #ff3b30;
+        color: white;
+    }
+    .progress-step.cancelled .progress-step-circle {
+        background: #8e8e93;
+        color: white;
+    }
+    .progress-step-label {
+        font-size: 11px;
+        color: var(--text-secondary);
+        margin-top: 6px;
+        text-align: center;
+    }
+    .progress-step.done .progress-step-label {
+        color: #34c759;
+    }
+    .progress-step.current .progress-step-label {
+        color: #0071e3;
+        font-weight: 600;
+    }
+    .progress-line {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        right: -50%;
+        height: 2px;
+        background: #e5e5ea;
+        z-index: 0;
+    }
+    .progress-step.done .progress-line {
+        background: #34c759;
+    }
+    .progress-step:last-child .progress-line {
+        display: none;
+    }
+    @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(0,113,227,0.4); }
+        50% { box-shadow: 0 0 0 6px rgba(0,113,227,0); }
+    }
+    .approval-record {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+        font-size: 12px;
+        border-bottom: 1px solid var(--border);
+    }
+    .approval-record:last-child {
+        border-bottom: none;
+    }
+    .approval-record .status-approve { color: #34c759; font-weight: 600; }
+    .approval-record .status-reject { color: #ff3b30; font-weight: 600; }
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.4);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        width: 90%;
+        max-width: 520px;
+        max-height: 85vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    .approver-section {
+        margin-bottom: 14px;
+        padding: 12px;
+        background: #f8f9fb;
+        border-radius: 10px;
+        border: 1px solid #e8e8ed;
+    }
+    .approver-section-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1d1d1f;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .approver-section-title .level-badge {
+        font-size: 10px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-weight: 500;
+    }
+    .approver-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 120px;
+        overflow-y: auto;
+    }
+    .approver-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        background: white;
+        border: 1px solid #e8e8ed;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.15s;
+    }
+    .approver-checkbox:hover {
+        border-color: #0071e3;
+        background: #f0f7ff;
+    }
+    .approver-checkbox input {
+        accent-color: #0071e3;
+    }
+    .approver-checkbox.checked {
+        border-color: #0071e3;
+        background: #e6f0ff;
+    }
+    .approver-tip {
+        font-size: 11px;
+        color: #86868b;
+        margin-top: 6px;
+    }
+    .approver-status-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .approver-status-tag {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        background: #f5f7fa;
+    }
+    .approver-status-tag.approved { background: #d4edda; color: #155724; }
+    .approver-status-tag.rejected { background: #f8d7da; color: #721c24; }
+    .approver-status-tag.pending { background: #fff3cd; color: #856404; }
+    .approver-status-tag.cancelled { background: #e5e5ea; color: #8e8e93; }
+    .level-divider {
+        height: 1px;
+        background: #e8e8ed;
+        margin: 8px 0;
+    }
+</style>
+
+<div style="max-width: 800px; margin: 0 auto;">
+    <!-- 顶部操作栏 -->
+    <div style="display: flex; align-items: center; margin-bottom: 20px;">
+        <h2 style="margin: 0; font-size: 22px;" data-i18n="appr.title">📝 审批中心</h2>
+        <button class="btn btn-primary" style="margin-left: auto;" onclick="document.getElementById('newAppModal').classList.add('show')" data-i18n="appr.new">+ 新建申请</button>
+    </div>
+
+    <!-- 待我审批 -->
+    {% if pending %}
+    <div class="card" style="margin-bottom: 20px;">
+        <div class="card-title">
+            <span data-i18n="appr.pending">⏳ 待我审批</span>
+            <span class="badge badge-danger" style="margin-left: 8px;">{{ pending|length }}</span>
+        </div>
+        {% for app in pending %}
+        <div style="padding:16px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                <span class="badge badge-info">{{ app.app_type }}</span>
+                <span style="font-weight:600;">{{ app.real_name or app.applicant_name }}</span>
+                <span style="font-size:12px; color:var(--text-secondary);">发起申请</span>
+                <span style="margin-left:auto; font-size:11px; color:var(--text-secondary);">{{ app.apply_time[:16] }}</span>
+            </div>
+            <div style="font-size:14px; line-height:1.6; margin-bottom:10px;">{{ app.content }}</div>
+            
+            <!-- 进度条 -->
+            <div class="progress-bar-container">
+                {% set steps = [
+                    (2, '部门主管'),
+                    (3, '中层领导'),
+                    (4, '高层领导')
+                ] %}
+                {% for step_num, step_name in steps %}
+                {% if app.level_display and step_num in app.level_display %}
+                {% set display = app.level_display[step_num] %}
+                <div class="progress-step {% if display == 'rejected' %}rejected{% elif display == 'cancelled' %}cancelled{% elif display == 'done' %}done{% elif display == 'pending' and app.status != 'rejected' and app.status != 'cancelled' %}current{% endif %}">
+                    <div class="progress-step-circle">
+                        {% if display == 'rejected' %}✕
+                        {% elif display == 'cancelled' %}⊘
+                        {% elif display == 'done' %}✓
+                        {% else %}{{ loop.index }}{% endif %}
+                    </div>
+                    <div class="progress-step-label">{{ step_name }}</div>
+                    <div class="progress-line"></div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- 审批人状态 -->
+            {% if app.approvers_list %}
+            <div style="margin-top: 10px;">
+                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;" data-i18n="appr.approver">审批人：</div>
+                <div class="approver-status-list">
+                    {% for a in app.approvers_list %}
+                    <span class="approver-status-tag {{ a.status }}">
+                        {{ a.real_name or a.username }}
+                        {% if a.status == 'approved' %}✓{% elif a.status == 'rejected' %}✕{% elif a.status == 'cancelled' %}⊘{% else %}⏳{% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 审批记录 -->
+            {% if app.approval_records %}
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;" data-i18n="appr.approval_records">审批记录：</div>
+                {% for r in app.approval_records %}
+                <div class="approval-record">
+                    <span>{{ r.approver_name or '审批人' }}</span>
+                    {% if r.approver_role %}
+                    <span class="badge badge-secondary" style="font-size: 10px;">{{ r.approver_role }}</span>
+                    {% endif %}
+                    <span class="status-{{ r.action }}">
+                        {{ '同意' if r.action == 'approve' else '不同意' }}
+                    </span>
+                    {% if r.comment %}
+                    <span style="color: var(--text-secondary);">「{{ r.comment }}」</span>
+                    {% endif %}
+                    <span style="margin-left: auto; font-size: 11px; color: var(--text-secondary);">{{ r.approve_time[:16] if r.approve_time else '' }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- 审批按钮 -->
+            <form method="post" action="/application/approve/{{ app.id }}" style="display:flex; gap:8px; margin-top: 12px;">
+                <input type="text" name="comment" class="form-control" placeholder="审批意见（可选）" style="font-size:13px; padding:8px 12px;" data-i18n-placeholder="appr.comment_placeholder">
+                <button type="submit" name="action" value="approve" class="btn btn-success" data-i18n="appr.approve">同意</button>
+                <button type="submit" name="action" value="reject" class="btn btn-danger" data-i18n="appr.reject">不同意</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 我的申请 -->
+    <div class="card" style="margin-bottom: 20px;">
+        <div class="card-title">
+            <span data-i18n="appr.my">📋 我的申请</span>
+            <span class="badge badge-secondary" style="margin-left: 8px;">{{ my_apps|length }}</span>
+        </div>
+        {% if my_apps %}
+        {% for app in my_apps %}
+        <div style="padding:16px; border:1px solid var(--border); border-radius:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                <span class="badge badge-info">{{ app.app_type }}</span>
+                {% if app.status == 'pending' %}<span class="badge badge-warning" data-i18n="appr.status_pending">审批中</span>
+                {% elif app.status == 'approved' %}<span class="badge badge-success" data-i18n="appr.status_approved">已通过</span>
+                {% elif app.status == 'rejected' %}<span class="badge badge-danger" data-i18n="appr.status_rejected">已驳回</span>
+                {% elif app.status == 'cancelled' %}<span class="badge badge-secondary" data-i18n="appr.status_cancelled">已取消</span>
+                {% endif %}
+                {% if app.status == 'pending' %}
+                <form method="post" action="/application/{{ app.id }}/cancel" style="display:inline; margin-left:8px;" onsubmit="return confirm(t('appr.cancel_confirm'))">
+                    <button type="submit" class="btn btn-sm" style="background:#ff9500; color:white; font-size:11px; padding:3px 10px; border-radius:6px; border:none; cursor:pointer;" data-i18n="appr.cancel">取消申请</button>
+                </form>
+                {% endif %}
+                <form method="post" action="/application/{{ app.id }}/delete" style="display:inline;" onsubmit="return confirm(t('appr.delete_confirm'))">
+                    <button type="submit" class="btn btn-sm" style="background:#ff3b30; color:white; font-size:11px; padding:3px 10px; border-radius:6px; border:none; cursor:pointer;" data-i18n="common.delete">删除</button>
+                </form>
+                <span style="margin-left:auto; font-size:11px; color:var(--text-secondary);">{{ app.apply_time[:16] }}</span>
+            </div>
+            <div style="font-size:14px; line-height:1.6; margin-bottom:10px;">{{ app.content }}</div>
+            
+            <!-- 进度条 -->
+            {% if app.status != 'approved' or user_level < 4 %}
+            <div class="progress-bar-container">
+                {% set steps = [
+                    (2, '部门主管'),
+                    (3, '中层领导'),
+                    (4, '高层领导')
+                ] %}
+                {% for step_num, step_name in steps %}
+                {% if app.level_display and step_num in app.level_display %}
+                {% set display = app.level_display[step_num] %}
+                <div class="progress-step {% if display == 'rejected' %}rejected{% elif display == 'cancelled' %}cancelled{% elif display == 'done' %}done{% elif display == 'pending' and app.status != 'rejected' and app.status != 'cancelled' %}current{% endif %}">
+                    <div class="progress-step-circle">
+                        {% if display == 'rejected' %}✕
+                        {% elif display == 'cancelled' %}⊘
+                        {% elif display == 'done' %}✓
+                        {% else %}{{ loop.index }}{% endif %}
+                    </div>
+                    <div class="progress-step-label">{{ step_name }}</div>
+                    <div class="progress-line"></div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <!-- 审批人状态 -->
+            {% if app.approvers_list %}
+            <div style="margin-top: 10px;">
+                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;" data-i18n="appr.approver">审批人：</div>
+                <div class="approver-status-list">
+                    {% for a in app.approvers_list %}
+                    <span class="approver-status-tag {{ a.status }}">
+                        {{ a.real_name or a.username }}
+                        {% if a.status == 'approved' %}✓{% elif a.status == 'rejected' %}✕{% elif a.status == 'cancelled' %}⊘{% else %}⏳{% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 审批记录 -->
+            {% if app.approval_records %}
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;" data-i18n="appr.approval_records">审批记录：</div>
+                {% for r in app.approval_records %}
+                <div class="approval-record">
+                    <span>{{ r.approver_name or '审批人' }}</span>
+                    {% if r.approver_role %}
+                    <span class="badge badge-secondary" style="font-size: 10px;">{{ r.approver_role }}</span>
+                    {% endif %}
+                    <span class="status-{{ r.action }}">
+                        {{ '同意' if r.action == 'approve' else '不同意' }}
+                    </span>
+                    {% if r.comment %}
+                    <span style="color: var(--text-secondary);">「{{ r.comment }}」</span>
+                    {% endif %}
+                    <span style="margin-left: auto; font-size: 11px; color: var(--text-secondary);">{{ r.approve_time[:16] if r.approve_time else '' }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state"><div class="icon">📝</div><p>暂无申请记录</p></div>
+        {% endif %}
+    </div>
+
+    <!-- 我已审批的 -->
+    {% if approved_by_me %}
+    <div class="card">
+        <div class="card-title">
+            <span data-i18n="appr.approved">📜 我已审批</span>
+            <span class="badge badge-secondary" style="margin-left: 8px;">{{ approved_by_me|length }}</span>
+        </div>
+        {% for app in approved_by_me %}
+        <div style="padding:14px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                <span class="badge badge-info">{{ app.app_type }}</span>
+                <span style="font-size:12px; color:var(--text-secondary);">申请人：</span>
+                <span style="font-weight:600; font-size:14px;">{{ app.real_name or app.applicant_name }}</span>
+                {% if app.status == 'approved' %}
+                <span class="badge badge-success">✅ 审批通过</span>
+                {% elif app.status == 'rejected' %}
+                <span class="badge badge-danger">❌ 已驳回</span>
+                {% else %}
+                <span class="badge badge-warning">⏳ 审批中</span>
+                {% endif %}
+                {% if app.my_action == 'approve' %}
+                <span class="badge" style="background:#e3f2fd; color:#1565c0;">我已同意</span>
+                {% else %}
+                <span class="badge" style="background:#ffebee; color:#c62828;">我已驳回</span>
+                {% endif %}
+                <span style="margin-left:auto; font-size:11px; color:var(--text-secondary);">{{ app.my_approve_time[:16] if app.my_approve_time else '' }}</span>
+            </div>
+            <div style="font-size:13px; line-height:1.6; margin-bottom:4px;"><strong>{{ app.title }}</strong></div>
+            <div style="font-size:13px; line-height:1.6; color:var(--text-secondary);">{{ app.content }}</div>
+            {% if app.my_comment %}
+            <div style="margin-top:6px; font-size:12px; color: var(--text-secondary);">
+                我的意见：{{ app.my_comment }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- 新建申请弹窗 -->
+<div class="modal-overlay" id="newAppModal" onclick="if(event.target===this) document.getElementById('newAppModal').classList.remove('show')">
+    <div class="modal-box">
+        <div style="display: flex; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0; font-size: 18px;">📝 新建申请</h3>
+            <button style="margin-left: auto; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-secondary);" onclick="document.getElementById('newAppModal').classList.remove('show')">✕</button>
+        </div>
+        <form method="post" action="/application/submit" onsubmit="return validateApprovers()">
+            <div class="form-group">
+                <label>申请类型</label>
+                <select name="app_type" class="form-control">
+                    <option value="请假">请假申请</option>
+                    <option value="报销">报销申请</option>
+                    <option value="采购">采购申请</option>
+                    <option value="其他">其他申请</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>申请标题</label>
+                <input type="text" name="title" class="form-control" placeholder="简要说明" required>
+            </div>
+            <div class="form-group">
+                <label>详细内容</label>
+                <textarea name="content" class="form-control" rows="3" placeholder="详细说明申请内容..." required></textarea>
+            </div>
+
+            {% if user_level >= 4 %}
+            <div class="approver-section" style="background: linear-gradient(135deg, #e8f5e9, #f1f8e9); border-color: #a5d6a7;">
+                <div class="approver-section-title"><span>✅ 高层领导申请</span></div>
+                <div class="approver-tip" style="color:#2e7d32;">您的申请将自动通过，并知会所有高层领导。</div>
+            </div>
+            {% else %}
+            <div class="approver-section">
+                <div class="approver-section-title">
+                    <span>👤 选择审批人</span>
+                    <span class="level-badge" style="background:#e3f2fd; color:#1565c0;">按职位分类</span>
+                </div>
+                <div class="approver-tip">每个级别可选择一个或多个审批人，也可以不选，但至少选择一位领导进行审批。</div>
+            </div>
+
+            {% if user_level <= 1 and dept_managers %}
+            <div class="approver-section">
+                <div class="approver-section-title">
+                    <span>🏢 部门主管</span>
+                    <span class="level-badge" style="background:#e8f5e9; color:#2e7d32;">第1级</span>
+                </div>
+                <div class="approver-list">
+                    {% for u in dept_managers %}
+                    <label class="approver-checkbox">
+                        <input type="checkbox" name="dept_managers" value="{{ u.id }}" onchange="this.parentElement.classList.toggle('checked', this.checked)">
+                        {{ u.real_name or u.username }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if user_level <= 2 and mid_leaders %}
+            <div class="approver-section">
+                <div class="approver-section-title">
+                    <span>📋 中层领导</span>
+                    <span class="level-badge" style="background:#fff3e0; color:#e65100;">第2级</span>
+                </div>
+                <div class="approver-list">
+                    {% for u in mid_leaders %}
+                    <label class="approver-checkbox">
+                        <input type="checkbox" name="mid_leaders" value="{{ u.id }}" onchange="this.parentElement.classList.toggle('checked', this.checked)">
+                        {{ u.real_name or u.username }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if top_leaders %}
+            <div class="approver-section">
+                <div class="approver-section-title">
+                    <span>⭐ 高层领导</span>
+                    <span class="level-badge" style="background:#fce4ec; color:#c2185b;">最终审批</span>
+                </div>
+                <div class="approver-list">
+                    {% for u in top_leaders %}
+                    <label class="approver-checkbox">
+                        <input type="checkbox" name="top_leaders" value="{{ u.id }}" onchange="this.parentElement.classList.toggle('checked', this.checked)">
+                        {{ u.real_name or u.username }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
+
+            <!-- 抄送人选择 -->
+            <div class="approver-section" style="margin-top:16px; padding-top:16px; border-top:1px solid #f0f0f5;">
+                <div class="approver-section-title">
+                    <span>📋 抄送人（可选）</span>
+                    <span class="level-badge" style="background:#e8f0fe; color:#0071e3;">知会即可</span>
+                </div>
+                <div class="approver-tip">抄送人会收到通知，可查看审批详情，但不能进行审批操作。</div>
+                <div class="approver-list" style="max-height:150px; overflow-y:auto;">
+                    {% for u in all_users %}
+                    <label class="approver-checkbox">
+                        <input type="checkbox" name="cc_users" value="{{ u.id }}" onchange="this.parentElement.classList.toggle('checked', this.checked)">
+                        {{ u.real_name or u.username }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="document.getElementById('newAppModal').classList.remove('show')">取消</button>
+                <button type="submit" class="btn btn-primary" style="flex: 1;">提交申请</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function validateApprovers() {
+    {% if user_level < 4 %}
+    const checked = document.querySelectorAll('#newAppModal input[type="checkbox"]:checked');
+    if (checked.length === 0) {
+        alert('请至少选择一位审批人！');
+        return false;
+    }
+    {% endif %}
+    return true;
+}
+</script>
+
+{% endblock %}

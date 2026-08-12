@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .project-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .panel-card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); border: 1px solid #f0f0f5; }
+    .panel-title { font-size: 18px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .panel-title .actions { margin-left: auto; display: flex; gap: 8px; }
+    .project-card { border: 1px solid #e8e8ed; border-radius: 12px; margin-bottom: 12px; overflow: hidden; transition: all 0.2s; }
+    .project-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .project-header { padding: 14px 16px; background: linear-gradient(135deg, #f8fafc, #f0f7ff); cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .project-header:hover { background: linear-gradient(135deg, #f0f7ff, #e6f0ff); }
+    .project-name { font-weight: 600; font-size: 15px; color: #1d1d1f; flex: 1; }
+    .project-meta { font-size: 12px; color: #86868b; display: flex; gap: 10px; align-items: center; }
+    .project-body { padding: 0 16px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+    .project-body.open { max-height: 2000px; padding: 12px 16px 16px; }
+    .progress-item { padding: 12px; border-left: 3px solid #0071e3; background: #f8fafc; border-radius: 0 10px 10px 0; margin-bottom: 10px; }
+    .progress-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .progress-reporter { font-size: 13px; font-weight: 600; color: #1d1d1f; }
+    .progress-time { font-size: 11px; color: #86868b; display: flex; align-items: center; gap: 8px; }
+    .progress-delete-btn { background: none; border: none; color: #ff3b30; cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px; transition: all 0.2s; }
+    .progress-delete-btn:hover { background: #ffebee; }
+    /* Toast提示 - 苹果风格 */
+    .toast-container { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; }
+    .toast { background: rgba(50, 50, 50, 0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: white; padding: 12px 24px; border-radius: 14px; font-size: 14px; font-weight: 500; box-shadow: 0 8px 32px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 8px; opacity: 0; transform: translateY(-20px); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); margin-bottom: 8px; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: rgba(52, 199, 89, 0.95); }
+    .toast.error { background: rgba(255, 59, 48, 0.95); }
+    .progress-item.removing { opacity: 0; transform: translateX(20px); transition: all 0.3s ease; max-height: 0; padding: 0; margin: 0; overflow: hidden; }
+    .progress-content { font-size: 13px; line-height: 1.6; color: #424245; margin-bottom: 8px; }
+    .comment-item { padding: 8px 10px; background: #fff; border-radius: 8px; margin-bottom: 6px; font-size: 12px; border: 1px solid #f0f0f5; }
+    .comment-meta { font-size: 11px; color: #86868b; margin-bottom: 2px; }
+    .comment-form { display: flex; gap: 6px; margin-top: 8px; }
+    .comment-form input { flex: 1; padding: 6px 10px; border: 1px solid #e8e8ed; border-radius: 8px; font-size: 12px; }
+    .comment-form button { padding: 6px 12px; background: #0071e3; color: white; border: none; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    .progress-form { margin-top: 12px; padding: 12px; background: #f5f7fa; border-radius: 10px; }
+    .progress-form textarea { width: 100%; padding: 10px; border: 1px solid #e8e8ed; border-radius: 8px; font-size: 13px; resize: vertical; min-height: 60px; box-sizing: border-box; }
+    .progress-form button { margin-top: 8px; padding: 8px 16px; background: #0071e3; color: white; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 6px; border: none; cursor: pointer; }
+    .btn-danger-sm { background: #fff5f5; color: #ff3b30; border: 1px solid #ffd6d6; }
+    .btn-primary-sm { background: #0071e3; color: white; }
+    .old-progress-item { padding: 14px; border-left: 3px solid #34c759; background: #f8fff8; border-radius: 0 10px 10px 0; margin-bottom: 10px; }
+    .task-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: #f5f7fa; padding: 4px; border-radius: 10px; }
+    .task-tab { flex: 1; padding: 8px 12px; text-align: center; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; color: #86868b; transition: all 0.2s; }
+    .task-tab.active { background: white; color: #0071e3; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .task-actions-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+    .task-btn { flex: 1; padding: 10px; border-radius: 10px; border: none; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+    .task-btn.primary { background: linear-gradient(135deg, #0071e3, #5ac8fa); color: white; }
+    .task-btn.secondary { background: #f5f7fa; color: #1d1d1f; border: 1px solid #e8e8ed; }
+    .task-list { max-height: 480px; overflow-y: auto; }
+    .task-card { padding: 14px 16px; border-radius: 12px; margin-bottom: 10px; background: #f8f9fb; border: 1px solid #f0f0f5; }
+    .task-card.completed { opacity: 0.5; background: #f5f5f7; }
+    .task-card.completed .task-card-title { text-decoration: line-through; }
+    .task-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .task-card-title { font-size: 14px; font-weight: 600; color: #1d1d1f; flex: 1; }
+    .status-badge { padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+    .status-badge.pending { background: #fff3cd; color: #856404; }
+    .status-badge.in_progress { background: #cce5ff; color: #004085; }
+    .status-badge.completed { background: #d4edda; color: #155724; }
+    .task-card-content { font-size: 12px; color: #86868b; margin-bottom: 8px; }
+    .task-card-meta { font-size: 11px; color: #86868b; margin-bottom: 8px; }
+    .task-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .task-action-btn { padding: 5px 10px; border-radius: 6px; border: none; font-size: 11px; cursor: pointer; font-weight: 500; }
+    .task-action-btn.accept { background: #34c759; color: white; }
+    .task-action-btn.progress { background: #0071e3; color: white; }
+    .task-action-btn.done { background: #34c759; color: white; }
+    .task-action-btn.delete { background: #fff5f5; color: #ff3b30; border: 1px solid #ffd6d6; }
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 10000; }
+    .modal-overlay.show { display: flex; }
+    .modal-box { background: white; border-radius: 16px; padding: 24px; width: 90%; max-width: 480px; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+    .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; }
+    .modal-title .close-btn { margin-left: auto; background: none; border: none; font-size: 20px; cursor: pointer; color: #86868b; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #c7c7cc; font-size: 13px; }
+    .empty-state .icon { font-size: 40px; margin-bottom: 10px; opacity: 0.5; }
+    .perm-badge { padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+    .perm-1 { background: #d4edda; color: #155724; }
+    .perm-2 { background: #d1ecf1; color: #0c5460; }
+    .perm-3 { background: #fff3cd; color: #856404; }
+    .perm-4 { background: #f8d7da; color: #721c24; }
+    @media (max-width: 768px) { .project-container { grid-template-columns: 1fr; } }
+</style>
+<div class="project-container">
+    <div class="panel-card">
+        <div class="panel-title">
+            <span data-i18n="project.title">📊 项目管理</span>
+            <div class="actions">
+                <button class="btn btn-primary btn-sm" onclick="openCreateProjectModal()" data-i18n="project.new_project">+ 新建项目</button>
+            </div>
+        </div>
+        <div id="projectList">
+            {% if projects %}
+            {% for proj in projects %}
+            <div class="project-card">
+                <div class="project-header" onclick="toggleProject(this)">
+                    <span class="toggle-icon">▶</span>
+                    <span class="project-name">{{ proj.name }}</span>
+                    <span class="project-meta">
+                        <span class="perm-badge perm-{{ proj.permission_level }}">
+                            {% if proj.permission_level >= 4 %}高层可见{% elif proj.permission_level >= 3 %}中层可见{% elif proj.permission_level >= 2 %}部门可见{% else %}全员可见{% endif %}
+                        </span>
+                        <span>{{ proj.creator_name }}</span>
+                        <span>{{ proj.create_time[:10] if proj.create_time else '' }}</span>
+                        <span data-project-count="{{ proj.id }}">{{ proj.progress_count }}条进度</span>
+                        {% if proj.creator_id == user.id or user_level >= 5 %}
+                        <button class="btn-sm btn-danger-sm" onclick="event.stopPropagation(); deleteProject({{ proj.id }})">删除</button>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="project-body">
+                    {% if proj.description %}<div style="font-size:13px; color:#86868b; margin-bottom:10px;">{{ proj.description }}</div>{% endif %}
+                    {% for pr in proj.progresses %}
+                    <div class="progress-item" id="progress-{{ pr.id }}">
+                        <div class="progress-header">
+                            <span class="progress-reporter">{{ pr.real_name or pr.reporter_name }}</span>
+                            <span class="progress-time">
+                                {{ pr.report_time[:16] if pr.report_time else '' }}
+                                {% if pr.reporter_id == user.id or user_level >= 5 %}
+                                <button class="progress-delete-btn" onclick="deleteProgress(event, {{ pr.id }}, {{ proj.id }})">删除</button>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="progress-content">{{ pr.progress_content }}</div>
+                        {% if pr.comments %}
+                        {% for c in pr.comments %}
+                        <div class="comment-item">
+                            <div class="comment-meta">{{ c.real_name or c.username }} · {{ c.create_time[:16] if c.create_time else '' }}</div>
+                            <div>{{ c.content }}</div>
+                        </div>
+                        {% endfor %}
+                        {% endif %}
+                        {% if user_level >= 4 %}
+                        <form class="comment-form" onsubmit="submitComment(event, {{ pr.id }})">
+                            <input type="text" name="content" placeholder="批注指示..." id="comment-input-{{ pr.id }}" data-i18n-placeholder="project.comment_placeholder">
+                            <button type="submit" data-i18n="project.comment_submit">指示</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <form class="progress-form" method="post" action="/project/{{ proj.id }}/progress">
+                        <textarea name="content" placeholder="填报此项目进度..." data-i18n-placeholder="project.progress_placeholder"></textarea>
+                        <button type="submit" data-i18n="project.submit_progress">提交进度</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><div class="icon">📊</div><span data-i18n="project.no_projects">暂无项目，点击右上角新建</span></div>
+            {% endif %}
+
+
+        </div>
+    </div>
+    <div class="panel-card">
+        <div class="panel-title"><span data-i18n="project.task_list">📋 任务管理</span></div>
+        <div class="task-tabs">
+            <div class="task-tab active" id="tabReceived" onclick="switchTab('received')" data-i18n="project.task_received">我收到的</div>
+            <div class="task-tab" id="tabCreated" onclick="switchTab('created')" data-i18n="project.task_created">我发布的</div>
+        </div>
+        <div class="task-actions-bar">
+            <button class="task-btn primary" onclick="openCreateModal()" data-i18n="project.new_task">+ 新建任务</button>
+            <button class="task-btn secondary" onclick="openAssignModal()" data-i18n="project.assign_task">📤 发布任务</button>
+        </div>
+        <div class="task-list" id="taskList">
+            <div class="empty-state"><div class="icon">📋</div><span data-i18n="common.loading">加载中...</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- 新建项目弹窗 -->
+<div class="modal-overlay" id="createProjectModal">
+    <div class="modal-box">
+        <div class="modal-title"><span data-i18n="project.new_project">🆕 新建项目</span><button class="close-btn" onclick="closeCreateProjectModal()">✕</button></div>
+        <form method="post" action="/project/create">
+            <div class="form-group">
+                <label data-i18n="project.project_name">项目名称</label>
+                <input type="text" name="name" class="form-control" required placeholder="请输入项目名称" data-i18n-placeholder="project.project_name_placeholder">
+            </div>
+            <div class="form-group">
+                <label data-i18n="project.project_desc">项目描述（可选）</label>
+                <textarea name="description" class="form-control" rows="3" placeholder="项目简介" data-i18n-placeholder="project.project_desc_placeholder"></textarea>
+            </div>
+            <div class="form-group">
+                <label data-i18n="project.permission">可见权限</label>
+                <select name="permission_level" class="form-control">
+                    <option value="1" data-i18n="project.perm_all">全员可见</option>
+                    <option value="2" data-i18n="project.perm_dept">部门主管及以上</option>
+                    <option value="3" data-i18n="project.perm_mid">中层领导及以上</option>
+                    <option value="4" data-i18n="project.perm_senior">高层领导及以上</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeCreateProjectModal()" data-i18n="common.cancel">取消</button>
+                <button type="submit" class="btn btn-primary" data-i18n="project.create_project">创建项目</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 新建任务弹窗 -->
+<div class="modal-overlay" id="createModal">
+    <div class="modal-box">
+        <div class="modal-title"><span data-i18n="project.new_task">📝 新建待办任务</span><button class="close-btn" onclick="closeCreateModal()">✕</button></div>
+        <div class="form-group"><label data-i18n="project.task_title">任务标题</label><input type="text" class="form-control" id="createTitle" placeholder="请输入任务标题" data-i18n-placeholder="project.task_title_placeholder"></div>
+        <div class="form-group"><label data-i18n="project.task_content">任务内容（可选）</label><textarea class="form-control" id="createContent" rows="3" placeholder="请输入任务详情" data-i18n-placeholder="project.task_content_placeholder"></textarea></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeCreateModal()" data-i18n="common.cancel">取消</button>
+            <button class="btn btn-primary" onclick="createTask()" data-i18n="common.create">创建</button>
+        </div>
+    </div>
+</div>
+
+<!-- 发布任务弹窗 -->
+<div class="modal-overlay" id="assignModal">
+    <div class="modal-box">
+        <div class="modal-title"><span data-i18n="project.assign_task">📤 发布任务</span><button class="close-btn" onclick="closeAssignModal()">✕</button></div>
+        <div class="form-group"><label data-i18n="project.task_title">任务标题</label><input type="text" class="form-control" id="assignTitle" placeholder="请输入任务标题" data-i18n-placeholder="project.task_title_placeholder"></div>
+        <div class="form-group"><label data-i18n="project.task_content">任务内容（可选）</label><textarea class="form-control" id="assignContent" rows="2" placeholder="请输入任务详情" data-i18n-placeholder="project.task_content_placeholder"></textarea></div>
+        <div class="form-group">
+            <label data-i18n="project.select_assignee">选择指派人</label>
+            <div id="userSelectList" style="max-height:150px; overflow-y:auto; border:1px solid #e8e8ed; border-radius:8px; padding:8px;"><span data-i18n="common.loading">加载中...</span></div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeAssignModal()">取消</button>
+            <button class="btn btn-primary" onclick="assignTask()">发布</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleProject(header) {
+    const body = header.nextElementSibling;
+    const icon = header.querySelector('.toggle-icon');
+    body.classList.toggle('open');
+    icon.textContent = body.classList.contains('open') ? '▼' : '▶';
+}
+function openCreateProjectModal() { document.getElementById('createProjectModal').classList.add('show'); }
+function closeCreateProjectModal() { document.getElementById('createProjectModal').classList.remove('show'); }
+function deleteProject(id) {
+    if(!confirm('确定删除此项目？所有进度将被删除，不可恢复！')) return;
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/project/' + id + '/delete';
+    document.body.appendChild(form);
+    form.submit();
+}
+function deleteProgress(event, id, projectId) {
+    if(!confirm('确定删除此条项目进度？不可恢复！')) return;
+    const btn = event.target;
+    btn.disabled = true;
+    btn.textContent = '删除中...';
+    fetch('/progress/' + id + '/delete', {method: 'POST'})
+        .then(r => r.json())
+        .then(d => {
+            if(d.code === 0) {
+                showToast('删除成功', 'success');
+                const item = document.getElementById('progress-' + id);
+                if(item) {
+                    item.classList.add('removing');
+                    setTimeout(() => {
+                        item.remove();
+                        // 更新进度计数
+                        const countSpan = document.querySelector('[data-project-count="' + projectId + '"]');
+                        if(countSpan) {
+                            const current = parseInt(countSpan.textContent) || 0;
+                            countSpan.textContent = Math.max(0, current - 1) + '条进度';
+                        }
+                    }, 300);
+                }
+            } else {
+                showToast(d.msg || '删除失败', 'error');
+                btn.disabled = false;
+                btn.textContent = '删除';
+            }
+        })
+        .catch(() => {
+            showToast('网络错误，请重试', 'error');
+            btn.disabled = false;
+            btn.textContent = '删除';
+        });
+}
+
+// 高层批注指示（AJAX异步提交，避免页面刷新卡顿）
+function submitComment(event, progressId) {
+    event.preventDefault();
+    const input = document.getElementById('comment-input-' + progressId);
+    const content = input.value.trim();
+    if(!content) return;
+    const btn = event.target.querySelector('button');
+    btn.disabled = true;
+    btn.textContent = '提交中...';
+    fetch('/progress/' + progressId + '/comment', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: 'content=' + encodeURIComponent(content)
+    })
+    .then(r => r.json())
+    .then(d => {
+        if(d.code === 0) {
+            showToast('批注指示已提交', 'success');
+            input.value = '';
+            // 动态添加批注到页面
+            const form = event.target;
+            const commentItem = document.createElement('div');
+            commentItem.className = 'comment-item';
+            commentItem.innerHTML = `<div class="comment-meta">${d.user_name} · 刚刚</div><div>${content}</div>`;
+            form.parentNode.insertBefore(commentItem, form);
+        } else {
+            showToast(d.msg || '提交失败', 'error');
+        }
+        btn.disabled = false;
+        btn.textContent = '指示';
+    })
+    .catch(() => {
+        showToast('网络错误，请重试', 'error');
+        btn.disabled = false;
+        btn.textContent = '指示';
+    });
+}
+function showToast(message, type) {
+    let container = document.querySelector('.toast-container');
+    if(!container) {
+        container = document.createElement('div');
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = 'toast ' + (type || '');
+    toast.innerHTML = (type === 'success' ? '✓ ' : type === 'error' ? '✕ ' : '') + message;
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+    }, 2000);
+}
+
+let currentTab = 'received';
+function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('tabReceived').classList.toggle('active', tab === 'received');
+    document.getElementById('tabCreated').classList.toggle('active', tab === 'created');
+    loadTasks();
+}
+function openCreateModal() { document.getElementById('createModal').classList.add('show'); document.getElementById('createTitle').focus(); }
+function closeCreateModal() { document.getElementById('createModal').classList.remove('show'); }
+function createTask() {
+    const title = document.getElementById('createTitle').value.trim();
+    const content = document.getElementById('createContent').value.trim();
+    if (!title) { alert('请输入任务标题'); return; }
+    fetch('/api/tasks/create', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title, content})})
+        .then(r=>r.json()).then(d=>{ if(d.code===0){closeCreateModal();loadTasks();} else alert(d.msg||'创建失败'); });
+}
+function openAssignModal() {
+    document.getElementById('assignModal').classList.add('show');
+    fetch('/api/users').then(r=>r.json()).then(d=>{
+        const el = document.getElementById('userSelectList');
+        if(d.code === 0 && d.users) {
+            el.innerHTML = d.users.map(u=>`<label style="display:flex;align-items:center;gap:8px;padding:6px;cursor:pointer;"><input type="checkbox" value="${u.id}" class="assign-check"> ${u.real_name||u.username} <span style="font-size:11px;color:#86868b;margin-left:auto;">${u.role}</span></label>`).join('');
+        } else {
+            el.innerHTML = '<div style="color:#ff3b30;text-align:center;padding:20px;">加载失败</div>';
+        }
+    }).catch(e=>{
+        document.getElementById('userSelectList').innerHTML = '<div style="color:#ff3b30;text-align:center;padding:20px;">加载失败: '+e.message+'</div>';
+    });
+}
+function closeAssignModal() { document.getElementById('assignModal').classList.remove('show'); }
+function assignTask() {
+    const title = document.getElementById('assignTitle').value.trim();
+    const content = document.getElementById('assignContent').value.trim();
+    if (!title) { alert('请输入任务标题'); return; }
+    const assignees = [...document.querySelectorAll('.assign-check:checked')].map(c=>parseInt(c.value));
+    if (assignees.length === 0) { alert('请至少选择一个人'); return; }
+    fetch('/api/tasks/assign', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title, content, assignee_ids: assignees})})
+        .then(r=>r.json()).then(d=>{ if(d.code===0){closeAssignModal();loadTasks();} else alert(d.msg||'发布失败'); });
+}
+function loadTasks() {
+    const url = currentTab === 'received' ? '/api/tasks/received' : '/api/tasks/my';
+    fetch(url).then(r=>r.json()).then(d=>{
+        const el = document.getElementById('taskList');
+        if (!d.data || d.data.length === 0) { el.innerHTML = '<div class="empty-state"><div class="icon">📋</div>暂无任务</div>'; return; }
+        el.innerHTML = d.data.map(t=>{
+            const actions = [];
+            if (currentTab === 'received') {
+                if (t.status === 'pending') actions.push('<button class="task-action-btn accept" onclick="taskAction('+t.id+',\'accept\')">接受</button>');
+                if (t.status === 'accepted' || t.status === 'in_progress') actions.push('<button class="task-action-btn progress" onclick="taskAction('+t.id+',\'start\')">进行中</button>');
+                if (t.status !== 'completed' && t.status !== 'rejected') actions.push('<button class="task-action-btn done" onclick="taskAction('+t.id+',\'complete\')">完成</button>');
+            } else {
+                actions.push('<button class="task-action-btn delete" onclick="deleteTask('+t.id+')">删除</button>');
+            }
+            const statusText = {pending:'待处理',accepted:'已接受',rejected:'已拒绝',in_progress:'进行中',completed:'已完成'}[t.status]||t.status;
+            return `<div class="task-card ${t.status==='completed'?'completed':''}">
+                <div class="task-card-header"><span class="task-card-title">${t.title}</span><span class="status-badge ${t.status}">${statusText}</span></div>
+                ${t.content?`<div class="task-card-content">${t.content}</div>`:''}
+                <div class="task-card-meta">${currentTab==='received'?'发布者：'+(t.creator_name||''):'接收人：'+(t.assignee_name||'')} · ${t.create_time?t.create_time.substring(5,16):''}</div>
+                <div class="task-card-actions">${actions.join('')}</div>
+            </div>`;
+        }).join('');
+    });
+}
+function taskAction(id, action) {
+    fetch('/api/tasks/'+id+'/action', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action})})
+        .then(r=>r.json()).then(d=>{ if(d.code===0) loadTasks(); });
+}
+function deleteTask(id) {
+    if(!confirm('确定删除？')) return;
+    fetch('/api/tasks/'+id+'/delete', {method:'POST'}).then(r=>r.json()).then(d=>{ if(d.code===0) loadTasks(); });
+}
+loadTasks();
+</script>
+{% endblock %}

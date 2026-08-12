@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .kb-container {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 20px;
+    }
+    @media (max-width: 768px) {
+        .kb-container { grid-template-columns: 1fr; }
+    }
+    .kb-sidebar {
+        background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(248,249,251,0.95));
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 16px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        padding: 20px;
+        height: fit-content;
+        position: sticky;
+        top: 84px;
+    }
+    .kb-item {
+        padding: 14px 16px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 1px solid transparent;
+    }
+    .kb-item:hover {
+        background: #f5f7fa;
+        transform: translateX(4px);
+    }
+    .kb-item.active {
+        background: linear-gradient(135deg, #0071e3, #0077ed);
+        color: white;
+        box-shadow: 0 4px 12px rgba(0,113,227,0.3);
+    }
+    .kb-item.disabled {
+        opacity: 0.5;
+    }
+    .kb-item-actions {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .kb-item-actions button {
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .kb-main {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid rgba(0,0,0,0.06);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        overflow: hidden;
+    }
+    .kb-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #f0f0f5;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .search-box {
+        flex: 1;
+        min-width: 200px;
+        position: relative;
+    }
+    .search-box input {
+        width: 100%;
+        padding: 10px 16px 10px 40px;
+        border: 1px solid #e5e5ea;
+        border-radius: 10px;
+        font-size: 14px;
+        transition: all 0.2s;
+        background: #f8f9fb;
+    }
+    .search-box input:focus {
+        outline: none;
+        border-color: #0071e3;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(0,113,227,0.1);
+    }
+    .search-box::before {
+        content: '🔍';
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 14px;
+    }
+    .item-card {
+        padding: 16px 20px;
+        border-bottom: 1px solid #f0f0f5;
+        transition: all 0.2s;
+    }
+    .item-card:hover {
+        background: #fafbfc;
+    }
+    .item-question {
+        font-weight: 600;
+        font-size: 14px;
+        color: #1d1d1f;
+        margin-bottom: 6px;
+    }
+    .item-answer {
+        font-size: 13px;
+        color: #86868b;
+        line-height: 1.6;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .item-meta {
+        display: flex;
+        gap: 12px;
+        margin-top: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .item-actions {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+    }
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-content {
+        background: white;
+        border-radius: 20px;
+        padding: 28px;
+        width: 90%;
+        max-width: 520px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        animation: modalIn 0.3s ease;
+    }
+    @keyframes modalIn {
+        from { opacity: 0; transform: scale(0.95) translateY(10px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .toggle-switch {
+        position: relative;
+        width: 40px;
+        height: 22px;
+        background: #e5e5ea;
+        border-radius: 11px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .toggle-switch.on {
+        background: #34c759;
+    }
+    .toggle-switch::after {
+        content: '';
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        background: white;
+        border-radius: 50%;
+        top: 2px;
+        left: 2px;
+        transition: all 0.3s;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    .toggle-switch.on::after {
+        left: 20px;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #86868b;
+    }
+    .empty-state .icon {
+        font-size: 56px;
+        margin-bottom: 16px;
+        opacity: 0.4;
+    }
+</style>
+
+<div class="kb-container">
+    <!-- 左侧知识库列表 -->
+    <div class="kb-sidebar">
+        <div style="display:flex; align-items:center; margin-bottom:16px;">
+            <span style="font-size:18px; font-weight:600;" data-i18n="kb.title">📚 知识库</span>
+            <button class="btn btn-sm btn-primary" onclick="showAddKB()" style="margin-left:auto; border-radius:8px;" data-i18n="kb.new_base">+ 新建</button>
+        </div>
+        <div id="kbList">
+            <div class="kb-item {% if not current_kb_id %}active{% endif %}" onclick="selectKB(0)">
+                <div style="font-weight:600; font-size:14px;" data-i18n="kb.all_bases">全部知识库</div>
+                <div style="font-size:12px; opacity:0.7; margin-top:2px;" data-i18n="kb.all_items_tip">显示所有知识条目</div>
+            </div>
+            {% for kb in bases %}
+            <div class="kb-item {% if current_kb_id == kb.id %}active{% endif %} {% if kb.is_enabled == 0 %}disabled{% endif %}" id="kb-{{ kb.id }}">
+                <div onclick="selectKB({{ kb.id }})" style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-weight:600; font-size:14px;">{{ kb.name }}</span>
+                    {% if kb.is_enabled == 1 %}
+                    <span style="font-size:10px; background:#34c759; color:white; padding:1px 6px; border-radius:4px;">已启用</span>
+                    {% else %}
+                    <span style="font-size:10px; background:#8e8e93; color:white; padding:1px 6px; border-radius:4px;">已禁用</span>
+                    {% endif %}
+                </div>
+                <div style="font-size:12px; opacity:0.7; margin-top:2px;">{{ kb.description or '' }}</div>
+                <div class="kb-item-actions">
+                    <button onclick="event.stopPropagation(); toggleKB({{ kb.id }})" style="background:{% if kb.is_enabled == 1 %}#34c759{% else %}#8e8e93{% endif %}; color:white;">
+                        {% if kb.is_enabled == 1 %}禁用{% else %}启用{% endif %}
+                    </button>
+                    <button onclick="event.stopPropagation(); editKB({{ kb.id }}, '{{ kb.name|replace("'", "\\'") }}', '{{ kb.description|replace("'", "\\'") }}')" style="background:#0071e3; color:white;">编辑</button>
+                    <button onclick="event.stopPropagation(); deleteKB({{ kb.id }})" style="background:#ff3b30; color:white;">删除</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div style="margin-top:16px; padding:12px; background:#f8f9fb; border-radius:10px; font-size:12px; color:#86868b; line-height:1.6;">
+            💡 <span data-i18n="kb.tip">只有启用的知识库才会对接AI智慧管家。可以一次启用多个，也可以全部禁用。</span>
+        </div>
+    </div>
+
+    <!-- 右侧知识条目 -->
+    <div class="kb-main">
+        <div class="kb-header">
+            <span style="font-size:18px; font-weight:600;" data-i18n="kb.items">📝 知识条目</span>
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜索问题、答案或标签..." oninput="searchItems()" data-i18n-placeholder="kb.search_placeholder">
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="showAddItem()" style="border-radius:8px;" data-i18n="kb.new_item">+ 添加条目</button>
+        </div>
+        <div id="itemsList">
+            {% for item in items %}
+            <div class="item-card" data-kb="{{ item.kb_id }}" data-q="{{ item.question|lower }}" data-a="{{ item.answer|lower }}">
+                <div class="item-question">{{ item.question }}</div>
+                <div class="item-answer">{{ item.answer }}</div>
+                <div class="item-meta">
+                    <span class="badge {% if item.match_type == 'exact' %}badge-primary{% else %}badge-info{% endif %}" style="font-size:11px;">
+                        {% if item.match_type == 'exact' %}精确匹配{% else %}模糊匹配{% endif %}
+                    </span>
+                    <span style="font-size:12px; color:#86868b;">{{ item.kb_name or '' }}</span>
+                    {% if item.tags %}
+                    <span style="font-size:11px; color:#86868b;">🏷️ {{ item.tags }}</span>
+                    {% endif %}
+                    <div class="item-actions">
+                        <button class="btn btn-sm" onclick="editItem({{ item.id }}, {{ item.kb_id }}, '{{ item.question|replace("'", "\\'")|replace("\n", "\\n") }}', '{{ item.answer|replace("'", "\\'")|replace("\n", "\\n") }}', '{{ item.match_type }}', '{{ item.tags|replace("'", "\\'") }}')" style="background:#f5f7fa; color:#1d1d1f; border-radius:8px;">编辑</button>
+                        <button class="btn btn-sm btn-danger" onclick="delItem({{ item.id }})" style="border-radius:8px;">删除</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% if not items %}
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <div style="font-size:16px; font-weight:600; color:#1d1d1f; margin-bottom:8px;" data-i18n="kb.no_items">暂无知识条目</div>
+                <div style="font-size:13px;" data-i18n="kb.add_item_tip">点击右上角"添加条目"开始创建知识库</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 新建/编辑知识库弹窗 -->
+<div id="kbModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3 id="kbModalTitle" style="margin-bottom:20px; font-size:18px;" data-i18n="kb.new_base">新建知识库</h3>
+        <input type="hidden" id="editKbId">
+        <div class="form-group">
+            <label data-i18n="kb.name">名称</label>
+            <input type="text" id="kbName" class="form-control" placeholder="如：公司制度" data-i18n-placeholder="kb.name_placeholder">
+        </div>
+        <div class="form-group">
+            <label data-i18n="kb.description">描述</label>
+            <input type="text" id="kbDesc" class="form-control" placeholder="简单描述" data-i18n-placeholder="kb.desc_placeholder">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+            <button class="btn btn-secondary" onclick="closeModal('kbModal')" style="border-radius:10px;" data-i18n="common.cancel">取消</button>
+            <button class="btn btn-primary" onclick="saveKB()" style="border-radius:10px;" data-i18n="common.confirm">确定</button>
+        </div>
+    </div>
+</div>
+
+<!-- 添加/编辑知识条目弹窗 -->
+<div id="itemModal" class="modal-overlay">
+    <div class="modal-content">
+        <h3 id="itemModalTitle" style="margin-bottom:20px; font-size:18px;" data-i18n="kb.new_item">添加知识条目</h3>
+        <input type="hidden" id="editItemId">
+        <div class="form-group">
+            <label data-i18n="kb.question">问题（用户可能问的）</label>
+            <input type="text" id="itemQ" class="form-control" placeholder="如：年假有多少天" data-i18n-placeholder="kb.question_placeholder">
+        </div>
+        <div class="form-group">
+            <label data-i18n="kb.answer">答案</label>
+            <textarea id="itemA" class="form-control" rows="4" placeholder="标准回答..." data-i18n-placeholder="kb.answer_placeholder"></textarea>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-group">
+                <label data-i18n="kb.match_type">匹配方式</label>
+                <select id="itemMatch" class="form-control">
+                    <option value="fuzzy" data-i18n="kb.match_fuzzy">模糊匹配（包含关键词）</option>
+                    <option value="exact" data-i18n="kb.match_exact">精确匹配（完全一致）</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label data-i18n="kb.kb_select">所属知识库</label>
+                <select id="itemKb" class="form-control">
+                    {% for kb in bases %}
+                    <option value="{{ kb.id }}">{{ kb.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>标签（可选，逗号分隔）</label>
+            <input type="text" id="itemTags" class="form-control" placeholder="如：假期,年假,福利">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:24px;">
+            <button class="btn btn-secondary" onclick="closeModal('itemModal')" style="border-radius:10px;">取消</button>
+            <button class="btn btn-primary" onclick="saveItem()" style="border-radius:10px;">确定</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentKbId = 0;
+
+function showAddKB() {
+    document.getElementById('kbModalTitle').textContent = '新建知识库';
+    document.getElementById('editKbId').value = '';
+    document.getElementById('kbName').value = '';
+    document.getElementById('kbDesc').value = '';
+    document.getElementById('kbModal').classList.add('show');
+}
+
+function editKB(id, name, desc) {
+    document.getElementById('kbModalTitle').textContent = '编辑知识库';
+    document.getElementById('editKbId').value = id;
+    document.getElementById('kbName').value = name;
+    document.getElementById('kbDesc').value = desc;
+    document.getElementById('kbModal').classList.add('show');
+}
+
+function saveKB() {
+    const name = document.getElementById('kbName').value.trim();
+    if (!name) return alert('请输入名称');
+    const editId = document.getElementById('editKbId').value;
+    const url = editId ? '/api/knowledge/bases/' + editId : '/api/knowledge/bases';
+    const method = editId ? 'PUT' : 'POST';
+    fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, description: document.getElementById('kbDesc').value})
+    }).then(r=>r.json()).then(d=>{
+        if(d.code===0) location.reload();
+        else alert(d.msg || '操作失败');
+    });
+}
+
+function deleteKB(id) {
+    if (!confirm('确定删除此知识库？所有知识条目也会被删除，不可恢复！')) return;
+    fetch('/api/knowledge/bases/' + id, {method:'DELETE'})
+        .then(r=>r.json()).then(d=>{
+            if(d.code===0) location.reload();
+            else alert(d.msg || '删除失败');
+        });
+}
+
+function toggleKB(id) {
+    fetch('/api/knowledge/bases/' + id + '/toggle', {method:'POST'})
+        .then(r=>r.json()).then(d=>{
+            if(d.code===0) location.reload();
+            else alert(d.msg || '操作失败');
+        });
+}
+
+function selectKB(id) {
+    currentKbId = id;
+    document.querySelectorAll('.kb-item').forEach(el => el.classList.remove('active'));
+    event.target.closest('.kb-item').classList.add('active');
+    filterItems();
+}
+
+function showAddItem() {
+    document.getElementById('itemModalTitle').textContent = '添加知识条目';
+    document.getElementById('editItemId').value = '';
+    document.getElementById('itemQ').value = '';
+    document.getElementById('itemA').value = '';
+    document.getElementById('itemMatch').value = 'fuzzy';
+    document.getElementById('itemTags').value = '';
+    document.getElementById('itemModal').classList.add('show');
+}
+
+function editItem(id, kbId, question, answer, matchType, tags) {
+    document.getElementById('itemModalTitle').textContent = '编辑知识条目';
+    document.getElementById('editItemId').value = id;
+    document.getElementById('itemQ').value = question;
+    document.getElementById('itemA').value = answer;
+    document.getElementById('itemMatch').value = matchType;
+    document.getElementById('itemKb').value = kbId;
+    document.getElementById('itemTags').value = tags || '';
+    document.getElementById('itemModal').classList.add('show');
+}
+
+function saveItem() {
+    const data = {
+        kb_id: parseInt(document.getElementById('itemKb').value),
+        question: document.getElementById('itemQ').value.trim(),
+        answer: document.getElementById('itemA').value.trim(),
+        match_type: document.getElementById('itemMatch').value,
+        tags: document.getElementById('itemTags').value.trim()
+    };
+    if (!data.question || !data.answer) return alert('请填写完整');
+    const editId = document.getElementById('editItemId').value;
+    const url = editId ? '/api/knowledge/items/' + editId : '/api/knowledge/items';
+    const method = editId ? 'PUT' : 'POST';
+    fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    }).then(r=>r.json()).then(d=>{
+        if(d.code===0) location.reload();
+        else alert(d.msg || '操作失败');
+    });
+}
+
+function delItem(id) {
+    if (!confirm('确定删除此条目？')) return;
+    fetch('/api/knowledge/items/' + id, {method:'DELETE'})
+        .then(r=>r.json()).then(d=>{
+            if(d.code===0) location.reload();
+            else alert(d.msg || '删除失败');
+        });
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+}
+
+function searchItems() {
+    filterItems();
+}
+
+function filterItems() {
+    const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+    document.querySelectorAll('.item-card').forEach(card => {
+        const kbId = parseInt(card.getAttribute('data-kb'));
+        const q = card.getAttribute('data-q') || '';
+        const a = card.getAttribute('data-a') || '';
+        let show = true;
+        if (currentKbId > 0 && kbId !== currentKbId) show = false;
+        if (keyword && !q.includes(keyword) && !a.includes(keyword)) show = false;
+        card.style.display = show ? '' : 'none';
+    });
+}
+
+// 点击弹窗外部关闭
+document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) this.classList.remove('show');
+    });
+});
+</script>
+{% endblock %}

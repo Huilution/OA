@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:680px; margin:0 auto;">
+    <!-- 个人信息卡片 -->
+    <div class="card" style="text-align:center; padding:32px; margin-bottom:20px;">
+        {% if target.avatar %}
+        <img src="/avatar/{{ target.avatar }}" style="width:100px; height:100px; border-radius:50%; object-fit:cover; margin-bottom:16px; box-shadow:var(--shadow-md);">
+        {% else %}
+        <div style="width:100px; height:100px; border-radius:50%; background:var(--primary-gradient); color:white; display:flex; align-items:center; justify-content:center; font-size:40px; font-weight:600; margin:0 auto 16px; box-shadow:var(--shadow-md);">{{ target.username[0]|upper }}</div>
+        {% endif %}
+        <h2 style="font-size:24px; margin-bottom:4px;">{{ target.real_name or target.username }}</h2>
+        <div style="margin-bottom:16px;">
+            <span class="badge badge-primary">{{ target.role }}</span>
+            {% if target.position %}<span class="badge badge-info" style="margin-left:6px;">{{ target.position }}</span>{% endif %}
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; text-align:left; max-width:400px; margin:0 auto;">
+            <div style="padding:12px; background:#f5f7fa; border-radius:10px;">
+                <div style="font-size:11px; color:var(--text-secondary);" data-i18n="profile.department">部门</div>
+                <div style="font-size:14px; font-weight:500; margin-top:2px;">{{ target.department_name }}</div>
+            </div>
+            <div style="padding:12px; background:#f5f7fa; border-radius:10px;">
+                <div style="font-size:11px; color:var(--text-secondary);" data-i18n="profile.job_number">工号</div>
+                <div style="font-size:14px; font-weight:500; margin-top:2px;">{{ target.job_number or '-' }}</div>
+            </div>
+            {% if target.gender %}
+            <div style="padding:12px; background:#f5f7fa; border-radius:10px;">
+                <div style="font-size:11px; color:var(--text-secondary);" data-i18n="profile.gender">性别</div>
+                <div style="font-size:14px; font-weight:500; margin-top:2px;">{{ target.gender }}</div>
+            </div>
+            {% endif %}
+            {% if target.phone %}
+            <div style="padding:12px; background:#f5f7fa; border-radius:10px;">
+                <div style="font-size:11px; color:var(--text-secondary);" data-i18n="profile.phone">电话</div>
+                <div style="font-size:14px; font-weight:500; margin-top:2px;">{{ target.phone }}</div>
+            </div>
+            {% endif %}
+            {% if target.email %}
+            <div style="padding:12px; background:#f5f7fa; border-radius:10px; grid-column: span 2;">
+                <div style="font-size:11px; color:var(--text-secondary);" data-i18n="profile.email">邮箱</div>
+                <div style="font-size:14px; font-weight:500; margin-top:2px;">{{ target.email }}</div>
+            </div>
+            {% endif %}
+        </div>
+        {% if not is_self %}
+        <div style="margin-top:20px;">
+            <a href="/chat/{{ target.id }}" class="btn btn-primary" data-i18n="profile.send_message">💬 发消息</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- TA的动态 -->
+    <div class="card">
+        <div class="card-title" data-i18n="profile.their_feeds">📝 TA的动态</div>
+        {% if feeds %}
+        {% for feed in feeds %}
+        <div style="padding:16px 0; border-bottom:1px solid var(--border);">
+            <div style="font-size:14px; line-height:1.7; white-space:pre-wrap; margin-bottom:8px;">{{ feed.content }}</div>
+            {% if feed.images_list %}
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                {% for img in feed.images_list[:3] %}
+                <img src="/feed/file/{{ img }}" style="width:80px; height:80px; object-fit:cover; border-radius:8px;">
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:8px;">{{ feed.create_time }}</div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">📝</div>
+            <p data-i18n="profile.no_feeds">还没有发布动态</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
