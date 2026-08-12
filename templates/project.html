@@ -215,6 +215,7 @@
         <div class="modal-title"><span data-i18n="project.assign_task">📤 发布任务</span><button class="close-btn" onclick="closeAssignModal()">✕</button></div>
         <div class="form-group"><label data-i18n="project.task_title">任务标题</label><input type="text" class="form-control" id="assignTitle" placeholder="请输入任务标题" data-i18n-placeholder="project.task_title_placeholder"></div>
         <div class="form-group"><label data-i18n="project.task_content">任务内容（可选）</label><textarea class="form-control" id="assignContent" rows="2" placeholder="请输入任务详情" data-i18n-placeholder="project.task_content_placeholder"></textarea></div>
+        <div class="form-group"><label data-i18n="project.task_deadline">截止时间（可选）</label><input type="datetime-local" class="form-control" id="assignDeadline"></div>
         <div class="form-group">
             <label data-i18n="project.select_assignee">选择指派人</label>
             <div id="userSelectList" style="max-height:150px; overflow-y:auto; border:1px solid #e8e8ed; border-radius:8px; padding:8px;"><span data-i18n="common.loading">加载中...</span></div>
@@ -367,10 +368,13 @@ function closeAssignModal() { document.getElementById('assignModal').classList.r
 function assignTask() {
     const title = document.getElementById('assignTitle').value.trim();
     const content = document.getElementById('assignContent').value.trim();
+    const deadline = document.getElementById('assignDeadline').value;
     if (!title) { alert('请输入任务标题'); return; }
     const assignees = [...document.querySelectorAll('.assign-check:checked')].map(c=>parseInt(c.value));
     if (assignees.length === 0) { alert('请至少选择一个人'); return; }
-    fetch('/api/tasks/assign', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title, content, assignee_ids: assignees})})
+    const payload = {title, content, assignee_ids: assignees};
+    if (deadline) payload.deadline = deadline.replace('T', ' ') + ':00';
+    fetch('/api/tasks/assign', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
         .then(r=>r.json()).then(d=>{ if(d.code===0){closeAssignModal();loadTasks();} else alert(d.msg||'发布失败'); });
 }
 function loadTasks() {

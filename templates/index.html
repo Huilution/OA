@@ -713,7 +713,7 @@
         <div class="apple-card">
             <div class="card-header">
                 <h3 data-i18n="home.my_tasks">✅ 我的待办</h3>
-                <button class="btn-primary-sm" onclick="showAddTask()" data-i18n="home.new_task">+ 新建待办</button>
+                <button class="btn-primary-sm" onclick="showAddTask()" data-i18n="home.new_task" style="margin-left:auto;">+ 新建待办</button>
             </div>
             <div class="task-list" id="taskList">
                 <div class="empty-state"><div class="icon">⏳</div><p data-i18n="common.loading">加载中...</p></div>
@@ -748,10 +748,19 @@
 
 <!-- 新建待办弹窗 -->
 <div class="modal-overlay" id="addTaskModal" style="display:none;">
-    <div class="modal-content" style="max-width:420px; border-radius:20px;">
+    <div class="modal-content" style="max-width:440px; border-radius:20px;">
         <h3 style="margin-bottom:16px; font-size:18px;" data-i18n="modal.new_task">新建待办</h3>
         <div class="form-group">
+            <label style="font-size:13px; color:#86868b; margin-bottom:6px; display:block;" data-i18n="modal.task_title">标题</label>
             <input type="text" id="taskTitle" class="form-control" data-i18n-placeholder="modal.task_placeholder" placeholder="待办事项...">
+        </div>
+        <div class="form-group">
+            <label style="font-size:13px; color:#86868b; margin-bottom:6px; display:block;" data-i18n="modal.task_content">内容</label>
+            <textarea id="taskContent" class="form-control" rows="2" data-i18n-placeholder="modal.task_content_placeholder" placeholder="待办内容（可选）"></textarea>
+        </div>
+        <div class="form-group">
+            <label style="font-size:13px; color:#86868b; margin-bottom:6px; display:block;" data-i18n="modal.task_deadline">截止时间</label>
+            <input type="datetime-local" id="taskDeadline" class="form-control">
         </div>
         <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
             <button class="btn btn-secondary" onclick="hideAddTask()" style="border-radius:10px;" data-i18n="common.cancel">取消</button>
@@ -789,15 +798,9 @@
 </style>
 
 <script>
-// 获取当前语言的翻译
-function t(key) {
-    const lang = localStorage.getItem('preferred_language') || 'zh';
-    const dict = i18nDict[lang] || i18nDict['zh'];
-    return dict[key] || key;
-}
-
 // 动态生成多语言问候语
 function generateWelcomeText() {
+    if (typeof i18nDict === 'undefined') return; // 等待i18nDict加载
     const hour = new Date().getHours();
     let greetingKey;
     if (hour < 9) greetingKey = 'home.greeting_morning';
@@ -816,7 +819,6 @@ function generateWelcomeText() {
         welcomeEl.textContent = t(greetingKey) + ' ' + t(quoteKey);
     }
 }
-generateWelcomeText();
 
 // 加载首页数据
 function loadHomeData() {
@@ -890,6 +892,11 @@ function loadHomeData() {
         } else {
             feeds.innerHTML = `<div class="empty-state"><div class="icon">✨</div><p>${t('home.no_feed')}</p><a href="/feeds" class="btn btn-primary btn-sm" style="margin-top:10px;">${t('home.post_first')}</a></div>`;
         }
+    }).catch(err=>{
+        // API失败时降级显示
+        console.error('loadHomeData error:', err);
+        document.getElementById('recentChats').innerHTML = `<div class="empty-state"><div class="icon">💭</div><p>${t('home.no_msg')}</p></div>`;
+        document.getElementById('latestFeeds').innerHTML = `<div class="empty-state"><div class="icon">✨</div><p>${t('home.no_feed')}</p></div>`;
     });
 }
 
@@ -903,39 +910,72 @@ const taskStatusMap = {
     'completed': {labelKey:'task.completed', color:'#8e8e93', bg:'#f2f2f7'}
 };
 
+// 计算倒计时显示
+function getCountdown(deadline) {
+    if (!deadline) return '';
+    const now = new Date();
+    const end = new Date(deadline.replace(' ', 'T'));
+    const diff = end - now;
+    if (diff <= 0) return `<span style="color:#ff3b30; font-weight:600;">已过期</span>`;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    let color, text;
+    if (days > 7) {
+        color = '#34c759'; // 绿色
+        text = `${days}天`;
+    } else if (days >= 3) {
+        color = '#ffcc00'; // 黄色
+        text = `${days}天`;
+    } else if (days >= 1) {
+        color = '#ff9500'; // 橙色
+        text = `${days}天${hours}小时`;
+    } else {
+        color = '#ff3b30'; // 红色
+        text = `${hours}小时${minutes}分`;
+    }
+    return `<span style="color:${color}; font-weight:600; font-size:11px;">⏰ ${text}</span>`;
+}
+
 function loadTasks() {
     fetch('/api/tasks/my').then(r=>r.json()).then(d=>{
         const list = document.getElementById('taskList');
         if(d.code===0 && d.data && d.data.length>0) {
-            list.innerHTML = d.data.map(t=>{
-                const st = taskStatusMap[t.status] || taskStatusMap['pending'];
-                const isDone = t.status==='done' || t.status==='completed';
+            list.innerHTML = d.data.map(task=>{
+                const st = taskStatusMap[task.status] || taskStatusMap['pending'];
+                const isDone = task.status==='done' || task.status==='completed';
+                const countdown = getCountdown(task.deadline);
                 return `
                 <div class="task-item">
-                    <input type="checkbox" ${isDone?'checked':''} onchange="toggleTask(${t.id}, this.checked)" class="task-checkbox">
+                    <input type="checkbox" ${isDone?'checked':''} onchange="toggleTask(${task.id}, this.checked)" class="task-checkbox">
                     <div class="task-content">
-                        <div class="task-title ${isDone?'done':''}">${t.title}</div>
+                        <div class="task-title ${isDone?'done':''}">${task.title}</div>
+                        ${task.content?`<div class="task-desc" style="font-size:12px; color:#86868b; margin-top:2px;">${task.content}</div>`:''}
                         <div class="task-meta">
                             <span class="task-status-badge" style="color:${st.color}; background:${st.bg};">${t(st.labelKey)}</span>
-                            ${t.creator_name?`<span style="font-size:11px; color:#86868b;">指派: ${t.creator_name}</span>`:''}
-                            ${t.create_time?`<span style="font-size:11px; color:#86868b;">${t.create_time.substring(5,16)}</span>`:''}
+                            ${task.creator_name && task.creator_id !== task.assignee_id?`<span style="font-size:11px; color:#86868b;">指派: ${task.creator_name}</span>`:''}
+                            ${countdown}
+                            ${task.create_time?`<span style="font-size:11px; color:#86868b;">${task.create_time.substring(5,16)}</span>`:''}
                         </div>
                     </div>
                     <div class="task-actions">
-                        ${!isDone?`<select onchange="changeTaskStatus(${t.id}, this.value)" class="task-select">
+                        ${!isDone?`<select onchange="changeTaskStatus(${task.id}, this.value)" class="task-select">
                             <option value="">${t('task.change_status')}</option>
                             <option value="accepted">${t('task.accepted')}</option>
                             <option value="rejected">${t('task.rejected')}</option>
                             <option value="in_progress">${t('task.in_progress')}</option>
                             <option value="completed">${t('task.completed')}</option>
                         </select>`:''}
-                        <button onclick="deleteTask(${t.id})" class="task-delete">×</button>
+                        <button onclick="deleteTask(${task.id})" class="task-delete">×</button>
                     </div>
                 </div>
             `}).join('');
         } else {
             list.innerHTML = `<div class="empty-state"><div class="icon">🎉</div><p>${t('home.no_task')}</p></div>`;
         }
+    }).catch(err=>{
+        console.error('loadTasks error:', err);
+        document.getElementById('taskList').innerHTML = `<div class="empty-state"><div class="icon">🎉</div><p>${t('home.no_task')}</p></div>`;
     });
 }
 
@@ -944,11 +984,21 @@ function changeTaskStatus(id, status) {
     fetch('/api/tasks/update_status', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({task_id:id, status:status})}).then(()=>loadTasks());
 }
 function showAddTask() { document.getElementById('addTaskModal').style.display = 'flex'; }
-function hideAddTask() { document.getElementById('addTaskModal').style.display = 'none'; document.getElementById('taskTitle').value=''; }
+function hideAddTask() { 
+    document.getElementById('addTaskModal').style.display = 'none'; 
+    document.getElementById('taskTitle').value=''; 
+    document.getElementById('taskContent').value='';
+    document.getElementById('taskDeadline').value='';
+}
 function addTask() {
     const title = document.getElementById('taskTitle').value.trim();
     if(!title) return;
-    fetch('/api/tasks/create', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({title})}).then(()=>{
+    const content = document.getElementById('taskContent').value.trim();
+    const deadline = document.getElementById('taskDeadline').value;
+    const payload = {title: title};
+    if(content) payload.content = content;
+    if(deadline) payload.deadline = deadline.replace('T', ' ') + ':00';
+    fetch('/api/tasks/create', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}).then(()=>{
         hideAddTask(); loadTasks();
     });
 }
@@ -959,9 +1009,21 @@ function deleteTask(id) {
     if(!confirm(t('common.confirm')+'?')) return;
     fetch('/api/tasks/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({task_id:id})}).then(()=>loadTasks());
 }
-loadTasks();
-loadHomeData();
-setInterval(loadHomeData, 30000);
+
+// 等待DOM和base.html的i18nDict加载完成后再初始化
+function initHomePage() {
+    generateWelcomeText();
+    loadTasks();
+    loadHomeData();
+    setInterval(loadHomeData, 30000);
+    // 倒计时每分钟刷新一次
+    setInterval(loadTasks, 60000);
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHomePage);
+} else {
+    initHomePage();
+}
 
 // 打卡功能
 function doCheckIn(type) {

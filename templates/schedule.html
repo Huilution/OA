@@ -349,32 +349,32 @@
 
 <!-- 预约会议弹窗 -->
 <div id="meetingModal" class="modal-overlay">
-    <div class="modal-content">
-        <h3 style="margin-bottom:20px; font-size:18px;">预约会议</h3>
+    <div class="modal-content" style="max-width:520px;">
+        <h3 style="margin-bottom:20px; font-size:18px;" data-i18n="schedule.new_meeting">预约会议</h3>
         <div class="form-group">
-            <label>会议主题</label>
-            <input type="text" id="meetingTitle" class="form-control" placeholder="会议主题">
+            <label data-i18n="schedule.meeting_title">会议主题</label>
+            <input type="text" id="meetingTitle" class="form-control" data-i18n-placeholder="schedule.meeting_title_placeholder" placeholder="会议主题">
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
             <div class="form-group">
-                <label>开始时间</label>
+                <label data-i18n="schedule.start_time">开始时间</label>
                 <input type="datetime-local" id="meetingStart" class="form-control">
             </div>
             <div class="form-group">
-                <label>结束时间</label>
+                <label data-i18n="schedule.end_time">结束时间</label>
                 <input type="datetime-local" id="meetingEnd" class="form-control">
             </div>
         </div>
         <div class="form-group">
-            <label>会议地点</label>
-            <input type="text" id="meetingLocation" class="form-control" placeholder="会议室/线上链接">
+            <label data-i18n="schedule.location">会议地点</label>
+            <input type="text" id="meetingLocation" class="form-control" data-i18n-placeholder="schedule.location_placeholder" placeholder="会议室/线上链接">
         </div>
         <div class="form-group">
-            <label>会议描述</label>
-            <textarea id="meetingDesc" class="form-control" rows="2" placeholder="会议议程"></textarea>
+            <label data-i18n="schedule.notes">会议描述</label>
+            <textarea id="meetingDesc" class="form-control" rows="2" data-i18n-placeholder="schedule.meeting_desc_placeholder" placeholder="会议议程"></textarea>
         </div>
         <div class="form-group">
-            <label>参会人</label>
+            <label data-i18n="schedule.participants">参会人</label>
             <div class="participant-select" id="participantSelect">
                 {% for u in users %}
                 <label class="participant-option">
@@ -385,8 +385,8 @@
             </div>
         </div>
         <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
-            <button class="btn btn-secondary" onclick="closeModal('meetingModal')" style="border-radius:10px;">取消</button>
-            <button class="btn btn-primary" onclick="createMeeting()" style="border-radius:10px;">确定</button>
+            <button class="btn btn-secondary" onclick="closeModal('meetingModal')" style="border-radius:10px;" data-i18n="common.cancel">取消</button>
+            <button class="btn btn-primary" onclick="createMeeting()" style="border-radius:10px;" data-i18n="common.confirm">确定</button>
         </div>
     </div>
 </div>
@@ -481,14 +481,29 @@ function loadMonthEvents() {
         .then(r => r.json())
         .then(d => {
             if (d.code === 0) {
-                d.data.forEach(s => {
-                    const date = new Date(s.start_time);
-                    const day = date.getDate();
-                    const el = document.getElementById(`events-${date.getFullYear()}-${date.getMonth()}-${day}`);
-                    if (el) {
-                        el.innerHTML += `<div class="day-event schedule" title="${s.title}">${s.title}</div>`;
-                    }
-                });
+                // 渲染日程
+                if (d.data) {
+                    d.data.forEach(s => {
+                        const date = new Date(s.start_time);
+                        const day = date.getDate();
+                        const el = document.getElementById(`events-${date.getFullYear()}-${date.getMonth()}-${day}`);
+                        if (el) {
+                            el.innerHTML += `<div class="day-event schedule" title="${s.title}">📝 ${s.title}</div>`;
+                        }
+                    });
+                }
+                // 渲染会议（已接受的）
+                if (d.meetings) {
+                    d.meetings.forEach(m => {
+                        const date = new Date(m.start_time);
+                        const day = date.getDate();
+                        const el = document.getElementById(`events-${date.getFullYear()}-${date.getMonth()}-${day}`);
+                        if (el) {
+                            const timeStr = date.getHours().toString().padStart(2,'0') + ':' + date.getMinutes().toString().padStart(2,'0');
+                            el.innerHTML += `<div class="day-event meeting" title="${m.title} - ${timeStr}">👥 ${timeStr} ${m.title}</div>`;
+                        }
+                    });
+                }
             }
         });
 }

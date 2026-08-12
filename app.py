@@ -29,7 +29,8 @@ except ImportError:
     SOCKETIO_AVAILABLE = False
 
 # ===================== 基础配置 =====================
-BASE_DIR = r"F:\TassemData" if os.name == 'nt' else os.path.join(os.path.expanduser("~"), "TassemData")
+# 支持环境变量配置，便于部署到Zeabur等平台
+BASE_DIR = os.environ.get("TASSEM_DATA_DIR", r"F:\TassemData" if os.name == 'nt' else os.path.join(os.path.expanduser("~"), "TassemData"))
 os.makedirs(BASE_DIR, exist_ok=True)
 DB_PATH = os.path.join(BASE_DIR, "tassem.db")
 FILE_STORE = os.path.join(BASE_DIR, "files")
@@ -42,7 +43,7 @@ os.makedirs(AVATAR_STORE, exist_ok=True)
 os.makedirs(FEED_FILE_STORE, exist_ok=True)
 
 app = Flask(__name__, static_folder='static', static_url_path='/static')
-app.secret_key = "tassem_v5_secret_key_2026"
+app.secret_key = os.environ.get("TASSEM_SECRET_KEY", "tassem_v5_secret_key_2026")
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024  # 100MB
 
 # ===================== 性能优化：静态资源缓存 & 响应头 =====================
@@ -348,11 +349,17 @@ def init_db():
         creator_id INTEGER NOT NULL,
         assignee_id INTEGER,
         status TEXT DEFAULT 'pending',
+        deadline TEXT,
         create_time TEXT,
         update_time TEXT,
         FOREIGN KEY (creator_id) REFERENCES users(id),
         FOREIGN KEY (assignee_id) REFERENCES users(id)
     )''')
+    # 迁移：为旧表添加deadline字段
+    try:
+        c.execute("ALTER TABLE tasks ADD COLUMN deadline TEXT")
+    except sqlite3.OperationalError:
+        pass  # 字段已存在
 
     # AI对话历史
     c.execute('''CREATE TABLE IF NOT EXISTS ai_chat_history (
@@ -570,6 +577,48 @@ def migrate_db():
                     print(f"  [√] 已从password_hash同步 {result[0]} 条密码数据")
             except Exception as e:
                 print(f"  [!] 密码同步失败: {e}")
+            # 重建users表，移除password_hash字段（解决NOT NULL约束导致注册失败的问题）
+            try:
+                # 获取当前所有字段（排除password_hash）
+                cols_to_keep = [col for col in existing_cols if col != 'password_hash']
+                cols_str = ', '.join(cols_to_keep)
+                # 开始事务
+                c.execute("BEGIN TRANSACTION")
+                # 创建新表（使用标准结构）
+                c.execute('''CREATE TABLE IF NOT EXISTS users_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL,
+                    password TEXT NOT NULL,
+                    real_name TEXT,
+                    role TEXT DEFAULT '普通员工',
+                    department_id INTEGER,
+                    job_number TEXT,
+                    position TEXT,
+                    gender TEXT,
+                    phone TEXT,
+                    email TEXT,
+                    avatar TEXT,
+                    status INTEGER DEFAULT 1,
+                    is_approved INTEGER DEFAULT 0,
+                    create_time TEXT,
+                    last_active TEXT,
+                    is_admin INTEGER DEFAULT 0,
+                    is_deleted INTEGER DEFAULT 0,
+                    FOREIGN KEY (department_id) REFERENCES departments(id)
+                )''')
+                # 复制数据（只复制两表共有的字段）
+                new_cols = [row[1] for row in c.execute("PRAGMA table_info(users_new)").fetchall()]
+                common_cols = [col for col in cols_to_keep if col in new_cols]
+                common_str = ', '.join(common_cols)
+                c.execute(f"INSERT INTO users_new ({common_str}) SELECT {common_str} FROM users")
+                # 删除旧表，重命名新表
+                c.execute("DROP TABLE users")
+                c.execute("ALTER TABLE users_new RENAME TO users")
+                c.execute("COMMIT")
+                print("  [√] 已重建users表，移除password_hash字段")
+            except Exception as e:
+                c.execute("ROLLBACK")
+                print(f"  [!] 重建users表失败: {e}")
         
         # 旧版status字段迁移：status(已通过/待审批) -> is_approved
         if 'status' in existing_cols:
@@ -616,8 +665,13 @@ def migrate_db():
         admin = c.execute("SELECT * FROM users WHERE username=?", ("tassem",)).fetchone()
         if not admin:
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            c.execute("INSERT INTO users (username, password, real_name, role, is_approved, create_time) VALUES (?,?,?,?,?,?)",
-                      ("tassem", generate_password_hash("abc123456"), "超级管理员", "超级管理员", 1, now))
+            hashed_pwd = generate_password_hash("abc123456")
+            if 'password_hash' in existing_cols:
+                c.execute("INSERT INTO users (username, password, password_hash, real_name, role, is_approved, create_time) VALUES (?,?,?,?,?,?,?)",
+                          ("tassem", hashed_pwd, hashed_pwd, "超级管理员", "超级管理员", 1, now))
+            else:
+                c.execute("INSERT INTO users (username, password, real_name, role, is_approved, create_time) VALUES (?,?,?,?,?,?)",
+                          ("tassem", hashed_pwd, "超级管理员", "超级管理员", 1, now))
             print("  [√] 已创建默认超管账号")
         else:
             # 确保超管已通过且角色正确
@@ -1331,14 +1385,27 @@ def register():
     if request.method == 'POST':
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "").strip()
+        confirm_password = request.form.get("confirm_password", "").strip()
         real_name = request.form.get("real_name", "").strip()
+        # 验证密码确认
+        if password != confirm_password:
+            return render_template("register.html", error="两次输入的密码不一致")
+        if len(password) < 6:
+            return render_template("register.html", error="密码长度不能少于6位")
         conn = get_db()
         if conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone():
             conn.close()
             return render_template("register.html", error="用户名已存在")
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        conn.execute("INSERT INTO users (username, password, real_name, role, is_approved, create_time) VALUES (?,?,?,?,?,?)",
-                     (username, generate_password_hash(password), real_name, "普通员工", 0, now))
+        hashed_pwd = generate_password_hash(password)
+        # 动态检测password_hash字段（兼容旧数据库）
+        existing_cols = [row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if 'password_hash' in existing_cols:
+            conn.execute("INSERT INTO users (username, password, password_hash, real_name, role, is_approved, create_time) VALUES (?,?,?,?,?,?,?)",
+                         (username, hashed_pwd, hashed_pwd, real_name or username, "普通员工", 0, now))
+        else:
+            conn.execute("INSERT INTO users (username, password, real_name, role, is_approved, create_time) VALUES (?,?,?,?,?,?)",
+                         (username, hashed_pwd, real_name or username, "普通员工", 0, now))
         conn.commit()
         conn.close()
         return render_template("login.html", msg="注册成功，等待管理员审核")
@@ -1788,12 +1855,20 @@ def api_schedules():
         conn.commit()
         conn.close()
         return jsonify({"code": 0, "msg": "创建成功"})
-    # GET: 查询当月日程
+    # GET: 查询当月日程和会议
     month = request.args.get("month", datetime.now().strftime("%Y-%m"))
     schedules = conn.execute("SELECT * FROM schedules WHERE user_id=? AND start_time LIKE ? ORDER BY start_time",
                              (user["id"], f"{month}%")).fetchall()
+    # 查询用户已接受的会议（包括自己创建的）
+    meetings = conn.execute('''
+        SELECT m.*, mp.status as participant_status
+        FROM meetings m
+        JOIN meeting_participants mp ON m.id = mp.meeting_id
+        WHERE mp.user_id=? AND mp.status IN ('accepted', 'creator') AND m.start_time LIKE ?
+        ORDER BY m.start_time
+    ''', (user["id"], f"{month}%")).fetchall()
     conn.close()
-    return jsonify({"code": 0, "data": [dict(s) for s in schedules]})
+    return jsonify({"code": 0, "data": [dict(s) for s in schedules], "meetings": [dict(m) for m in meetings]})
 
 @app.route('/api/schedules/<int:sched_id>', methods=['PUT', 'DELETE'])
 @login_required
@@ -3277,8 +3352,8 @@ def create_task():
     data = request.get_json()
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
-    conn.execute("INSERT INTO tasks (title, content, creator_id, assignee_id, status, create_time, update_time) VALUES (?,?,?,?,?,?,?)",
-                 (data["title"], data.get("content",""), user["id"], None, "pending", now, now))
+    conn.execute("INSERT INTO tasks (title, content, creator_id, assignee_id, status, deadline, create_time, update_time) VALUES (?,?,?,?,?,?,?,?)",
+                 (data["title"], data.get("content",""), user["id"], None, "pending", data.get("deadline"), now, now))
     conn.commit()
     conn.close()
     return jsonify({"code": 0})
@@ -3291,8 +3366,8 @@ def assign_task():
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
     for aid in data.get("assignee_ids", []):
-        conn.execute("INSERT INTO tasks (title, content, creator_id, assignee_id, status, create_time, update_time) VALUES (?,?,?,?,?,?,?)",
-                     (data["title"], data.get("content",""), user["id"], aid, "pending", now, now))
+        conn.execute("INSERT INTO tasks (title, content, creator_id, assignee_id, status, deadline, create_time, update_time) VALUES (?,?,?,?,?,?,?,?)",
+                     (data["title"], data.get("content",""), user["id"], aid, "pending", data.get("deadline"), now, now))
         if socketio:
             socketio.emit('new_task', {"title": data["title"], "from": user["username"]}, room=f"user_{aid}")
     conn.commit()
@@ -4405,14 +4480,15 @@ def permanent_delete(item_id):
 
 # ===================== 启动 =====================
 if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
     print("="*50)
     print("  GRC-OA 企业智能办公平台")
-    print("  访问地址: http://127.0.0.1:5000")
+    print(f"  访问地址: http://127.0.0.1:{port}")
     print("  超管账号: tassem / abc123456")
     print("="*50)
     if socketio:
         print("  [√] WebSocket 实时通讯已启用")
-        socketio.run(app, host="0.0.0.0", port=5000, debug=False)
+        socketio.run(app, host="0.0.0.0", port=port, debug=False)
     else:
         print("  [!] WebSocket 未启用，安装 flask-socketio 可获得实时通讯")
-        app.run(host="0.0.0.0", port=5000, debug=False)
+        app.run(host="0.0.0.0", port=port, debug=False)
